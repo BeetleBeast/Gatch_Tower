@@ -32,6 +32,9 @@ describe("migrated story content", () => {
             "2_0",
             "2_1",
             "2_2",
+            "2_3",
+            "2_4",
+            "2_5",
             "death_0",
         ]);
     });
@@ -54,7 +57,8 @@ describe("migrated story content", () => {
         const passages: [SceneId, SceneId][] = [["1_1", "1_6"], ["1_2", "1_7"], ["1_3", "1_8"], ["1_4", "1_9"], ["1_5", "1_10"]];
 
         for (const [passage, deeper] of passages) {
-            expect(engine.choose(startingAt(passage), "continue").currentSceneId).toBe(deeper);
+            const onward = passage === "1_1" ? "followMoss" : "continue";
+            expect(engine.choose(startingAt(passage), onward).currentSceneId).toBe(deeper);
         }
         for (const [passage, deeper] of passages.slice(1)) {
             expect(engine.choose(startingAt(deeper), "leave").currentSceneId).toBe(passage);
@@ -105,7 +109,7 @@ describe("migrated story content", () => {
 
         expect(climbing.currentSceneId).toBe("2_1");
         expect(cavern.currentSceneId).toBe("2_2");
-        expect(choiceIds(cavern)).toEqual([]);
+        expect(choiceIds(cavern)).toEqual(["waitObserve", "runToExit"]);
     });
 
     it("records the chosen character attributes with their legacy alternate values", () => {

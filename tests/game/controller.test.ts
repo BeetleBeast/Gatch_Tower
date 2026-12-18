@@ -17,7 +17,7 @@ describe("GameController", () => {
 
     it("keeps a completed QTE result when the player advances the scene", () => {
         const initialState: GameState = {
-            schemaVersion: 7,
+            schemaVersion: 8,
             currentSceneId: "1_3",
             sceneHistory: [],
             choicesMade: {},
@@ -30,6 +30,11 @@ describe("GameController", () => {
             events: {},
             qteResults: {},
             activeCombat: null,
+            inventory: {},
+            checkpoint: "0_0",
+            deathReason: null,
+            enemyGroup: null,
+            mapUnlocked: false,
         };
         const scenes: Readonly<Record<SceneId, StoryScene>> = {
             "1_3": {
@@ -98,7 +103,7 @@ describe("GameController", () => {
             includeOriginalScene: true,
         };
         const initialState: GameState = {
-            schemaVersion: 7,
+            schemaVersion: 8,
             currentSceneId: "0_0",
             sceneHistory: [],
             choicesMade: {},
@@ -111,6 +116,11 @@ describe("GameController", () => {
             events: {},
             qteResults: {},
             activeCombat: null,
+            inventory: {},
+            checkpoint: "0_0",
+            deathReason: null,
+            enemyGroup: null,
+            mapUnlocked: false,
         };
         const scene: StoryScene = { id: "0_0", title: "Opening", text: "Story text", choices: [] };
         const scenes: Readonly<Record<SceneId, StoryScene>> = { "0_0": scene };
@@ -166,7 +176,7 @@ describe("GameController", () => {
             },
         };
         const initialState: GameState = {
-            schemaVersion: 7,
+            schemaVersion: 8,
             currentSceneId: "0_0",
             sceneHistory: [],
             choicesMade: {},
@@ -179,6 +189,11 @@ describe("GameController", () => {
             events: {},
             qteResults: {},
             activeCombat: null,
+            inventory: {},
+            checkpoint: "0_0",
+            deathReason: null,
+            enemyGroup: null,
+            mapUnlocked: false,
         };
         const savedStates: GameState[] = [];
         const renderOptions: StoryViewRenderOptions[] = [];
@@ -208,7 +223,7 @@ describe("GameController", () => {
         expect(savedStates.at(-1)?.activeCombat?.encounterId).toBe("test");
 
         combatActions?.onAttack("player", "target");
-        expect(renderOptions.at(-1)?.combatMessage).toBe("You win.");
+        expect(renderOptions.at(-1)?.notice).toBe("You win.");
         expect(savedStates.at(-1)).toMatchObject({
             currentSceneId: "0_1",
             activeCombat: null,

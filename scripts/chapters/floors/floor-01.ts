@@ -62,6 +62,7 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
     "1_6": {
         id: "1_6",
         title: "Cave Exploration",
+        confusedTitle: "Finding an exit?",
         text: [
             "As you traverse the mossy passage, you stumble upon a hidden alcove where a delicate flower blooms amidst the verdant foliage. Its petals shimmer with an otherworldly glow, emitting a faint, melodic hum. The flower seems to beckon to you, offering a sense of peace and serenity amidst the chaos of the cave.",
             "What shall you do",
@@ -70,7 +71,7 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
             { id: "hidden-alcove", text: "You have discovered a hidden alcove nestled within the mossy passage, its entrance partially obscured by verdant foliage." },
         ],
         choices: [
-            { id: "leave", label: "Leave the area undisturbed", destination: { type: "scene", sceneId: "1_1" } },
+            { id: "leave", label: "Leave the area undisturbed", confusedLabel: "Leave the area disturbed", destination: { type: "scene", sceneId: "1_1" } },
             {
                 id: "investigate",
                 label: "Investigate the hidden alcove.",
@@ -80,6 +81,7 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
             {
                 id: "listen",
                 label: "Listen to the soothing melody of the flower.",
+                confusedLabel: "gain strength by listening to the soothing melody of the flower.",
                 destination: { type: "None" },
                 effects: [
                     { type: "applyStatus", status: "fatigue", amount: -10 },
@@ -97,6 +99,7 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
             {
                 id: "feelMoss",
                 label: "Feel the texture of the moss beneath your fingertips.",
+                confusedLabel: "gain extra lives by touching the mesmerizing moss.",
                 destination: { type: "None" },
                 condition: { type: "discovery", discoveryId: "hidden-alcove", discovered: false },
                 effects: [{ type: "discover", discoveryId: "hidden-alcove" }],
@@ -120,7 +123,7 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
                 id: "feelWalls",
                 label: "Feel the cool crystal walls with your hands.",
                 destination: { type: "None" },
-                effects: [{ type: "applyStatus", status: "health", amount: -15 }],
+                effects: [{ type: "applyStatus", status: "health", amount: -15, deathReason: "of an ambiguous pond of glazend color" }],
             },
         ],
     },
@@ -189,7 +192,10 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
                 label: "Pick up the box and examine its contents",
                 destination: { type: "None" },
                 condition: { type: "discovery", discoveryId: "green-gemstone", discovered: false },
-                effects: [{ type: "discover", discoveryId: "green-gemstone" }],
+                effects: [
+                    { type: "discover", discoveryId: "green-gemstone" },
+                    { type: "addItem", itemId: "green-gemstone" },
+                ],
             },
         ],
     },

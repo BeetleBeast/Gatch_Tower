@@ -15,7 +15,7 @@ export const ALL_EVENTS: Event[] = [
         weight: 0.5,
         choices: [
             { id: "1", label: "Run", destination: { type: "None" } },
-            { id: "2", label: "Fight", destination: { type: "None" } },
+            { id: "2", label: "Fight", aggressive: true, destination: { type: "None" } },
             { id: "3", label: "Talk", destination: { type: "None" } },
         ],
         allowed_scenes: {
@@ -38,9 +38,13 @@ export const ALL_EVENTS: Event[] = [
         },
         weight: 1,
         choices: [
-            { id: "1", label: "Accept", destination: { type: "None" } },
+            { id: "1", label: "Accept", destination: { type: "scene", sceneId: "2_0" } },
         ],
-        allowed_scenes: "None",
+        // A shortcut for testing. Set to "None" to switch it off.
+        allowed_scenes: {
+            chapter: { smallerThan: 2 },
+            scene: "All",
+        },
         allowMultipleEvent: true,
         includeOriginalScene: true,
     },

@@ -10,7 +10,7 @@ export class NewGameFactory {
 
     public create(): GameState {
         return {
-            schemaVersion: 7,
+            schemaVersion: 8,
             currentSceneId: this.initialSceneId,
             sceneHistory: [],
             choicesMade: {},
@@ -23,6 +23,11 @@ export class NewGameFactory {
             qteResults: {},
             events: {},
             activeCombat: null,
+            inventory: { "soul-redeemer": 1 },
+            checkpoint: "0_0",
+            deathReason: null,
+            enemyGroup: null,
+            mapUnlocked: false,
         };
     }
 }

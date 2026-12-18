@@ -1,0 +1,139 @@
+/* ---- Window over the game: inventory, saves, settings, map, info ---- */
+.menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: var(--AlmostBlack3);
+    box-sizing: border-box;
+}
+.menu-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: min(34rem, 100%);
+    max-height: 100%;
+    padding: 1rem 1.25rem;
+    overflow-y: auto;
+    border: 1px solid var(--DefaultColor6);
+    border-radius: 0.4rem;
+    color: var(--DefaultColor0);
+    background: var(--side-Color);
+    box-sizing: border-box;
+}
+.menu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.menu-close,
+.menu-button,
+.inventory-item {
+    border: 1px solid var(--DefaultColor6);
+    border-radius: 0.25rem;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+.menu-close {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.25rem;
+}
+.menu-button {
+    padding: 0.3rem 0.7rem;
+}
+.save-list {
+    display: grid;
+    gap: 0.6rem;
+    list-style: none;
+}
+.save-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+}
+.save-label {
+    flex: 1 1 100%;
+    text-align: left;
+}
+.save-label--latest {
+    color: var(--Green2);
+}
+.save-label--main {
+    color: var(--Gold);
+}
+.save-label--named {
+    color: #c58cff;
+}
+.save-name {
+    flex: 1 1 8rem;
+    min-width: 0;
+    padding: 0.3rem;
+    border: 1px solid var(--DefaultColor6);
+    border-radius: 0.25rem;
+    color: inherit;
+    background: var(--DefaultColor2);
+    -webkit-user-select: text;
+    user-select: text;
+}
+.inventory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.6rem;
+}
+.inventory-item {
+    min-height: 5rem;
+    padding: 0.4rem;
+}
+.settings-list {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+}
+.map-floors {
+    display: grid;
+    justify-content: center;
+    gap: 1rem;
+    list-style: none;
+}
+.map-floor {
+    padding: 0.35rem 1.5rem;
+    border: 1px solid currentColor;
+    border-radius: 2rem;
+    text-align: center;
+}
+.map-floor[data-status="completed"] {
+    color: var(--Green2);
+}
+.map-floor[data-status="available"] {
+    color: var(--Gold);
+}
+.map-floor[data-status="locked"] {
+    color: var(--LightGrey);
+}
+.info-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+    text-align: left;
+}
+
+/* ---- Additions to the story screen ---- */
+.story-dead .TextBlock {
+    color: #ff7b70;
+}
+/* A turned bar needs room above and below it. */
+.qte-round--angled {
+    width: fit-content;
+    margin: 12rem auto;
+}
+.sidebar-influence-text {
+    grid-column: 1 / -1;
+    color: var(--DefaultColor9);
+}

@@ -3,6 +3,8 @@ export interface QteConfig {
     durationMs: number;
     countdownSeconds: number;
     input: string;
+    /** Rotation of the bar in degrees; rounds cycle through the list. */
+    angles?: number[];
 }
 
 export type QteHitResult = "perfect" | "success" | "fail";

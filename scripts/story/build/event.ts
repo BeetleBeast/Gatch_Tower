@@ -12,7 +12,7 @@ export class StoryEventView {
     public create(
         event: Event,
         onEventChoice: (event: Event, choice: StoryChoice) => void,
-        disabled: boolean,
+        choiceOptions: { disabled: boolean; startNumber: number; interrupt: () => boolean },
     ): StoryEventContent {
         const element = document.createElement("article");
         element.className = "random-event";
@@ -31,7 +31,7 @@ export class StoryEventView {
             event.choices,
             (choice) => onEventChoice(event, choice),
             `${event.name} event choices`,
-            { eventId: event.id, disabled },
+            { eventId: event.id, ...choiceOptions },
         );
         element.append(choices.navigation);
 

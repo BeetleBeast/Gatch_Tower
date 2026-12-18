@@ -1,5 +1,5 @@
 import { DEFAULT_GAME_STATUSES, STATUS_LIMITS } from "../constants";
-import type { ActiveCombat, ActiveEffect, GameState, QteSequenceResult, SceneId } from "../types";
+import type { ActiveCombat, ActiveEffect, EnemyEncounter, GameState, QteSequenceResult, SceneId } from "../types";
 
 /** Turns a parsed save of any older version into the current GameState, or null if it is not a save. */
 export function migrateGameState(value: unknown): GameState | null {
@@ -11,7 +11,7 @@ export function migrateGameState(value: unknown): GameState | null {
     if ((candidate.schemaVersion !== 1 && candidate.schemaVersion !== 2
         && candidate.schemaVersion !== 3 && candidate.schemaVersion !== 4
         && candidate.schemaVersion !== 5 && candidate.schemaVersion !== 6
-        && candidate.schemaVersion !== 7)
+        && candidate.schemaVersion !== 7 && candidate.schemaVersion !== 8)
         || !isSceneId(candidate.currentSceneId)
         || !isStringRecord(candidate.choicesMade)) {
         return null;
@@ -26,6 +26,14 @@ export function migrateGameState(value: unknown): GameState | null {
     const effects = candidate.effects ?? {};
     const qteResults = candidate.qteResults ?? {};
     const activeCombat = candidate.activeCombat ?? null;
+    const isCurrent = candidate.schemaVersion === 8;
+    // Version 7 called the one-off message "combatMessage".
+    const notice = isCurrent ? candidate.notice : candidate.combatMessage;
+    const inventory = isCurrent ? candidate.inventory : startingInventory(discoveries);
+    const checkpoint = isCurrent ? candidate.checkpoint : "0_0";
+    const deathReason = isCurrent ? candidate.deathReason : null;
+    const enemyGroup = isCurrent ? candidate.enemyGroup : null;
+    const mapUnlocked = isCurrent ? candidate.mapUnlocked : false;
     if (!isActiveCombat(activeCombat)) return null;
     if (!Array.isArray(sceneHistory)
         || !sceneHistory.every(isSceneId)
@@ -37,8 +45,13 @@ export function migrateGameState(value: unknown): GameState | null {
         || typeof savedDeadFlag !== "boolean"
         || !isActiveEffectsRecord(effects)
         || !isQteResultsRecord(qteResults)
-        || (candidate.schemaVersion === 7 && candidate.activeCombat === undefined)
-        || (candidate.combatMessage !== undefined && typeof candidate.combatMessage !== "string")) {
+        || ((candidate.schemaVersion === 7 || isCurrent) && candidate.activeCombat === undefined)
+        || (notice !== undefined && typeof notice !== "string")
+        || !isInventory(inventory)
+        || !isSceneId(checkpoint)
+        || (deathReason !== null && typeof deathReason !== "string")
+        || !isEnemyEncounter(enemyGroup)
+        || typeof mapUnlocked !== "boolean") {
         return null;
     }
 
@@ -52,7 +65,7 @@ export function migrateGameState(value: unknown): GameState | null {
     migrateLegacyQteResults(migratedStatuses, migratedQteResults);
 
     return {
-        schemaVersion: 7,
+        schemaVersion: 8,
         currentSceneId: candidate.currentSceneId,
         sceneHistory,
         choicesMade: candidate.choicesMade,
@@ -65,8 +78,36 @@ export function migrateGameState(value: unknown): GameState | null {
         events: {},
         qteResults: migratedQteResults,
         activeCombat,
-        ...(typeof candidate.combatMessage === "string" ? { combatMessage: candidate.combatMessage } : {}),
+        inventory,
+        checkpoint,
+        deathReason,
+        enemyGroup,
+        mapUnlocked,
+        ...(typeof notice === "string" ? { notice } : {}),
     };
+}
+
+/** What a player of an older version already had: the Soul Redeemer and any gemstone they found. */
+function startingInventory(discoveries: unknown): Record<string, number> {
+    const found = Array.isArray(discoveries) && discoveries.includes("green-gemstone");
+    return found ? { "soul-redeemer": 1, "green-gemstone": 1 } : { "soul-redeemer": 1 };
+}
+
+function isInventory(value: unknown): value is Record<string, number> {
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+        && Object.values(value).every(isPositiveInteger);
+}
+
+function isEnemyEncounter(value: unknown): value is EnemyEncounter | null {
+    if (value === null) return true;
+    if (typeof value !== "object" || value === undefined || Array.isArray(value)) return false;
+    const group = value as Record<string, unknown>;
+    return typeof group.name === "string"
+        && isPositiveInteger(group.count)
+        && isPositiveNumber(group.speedMs)
+        && isNonNegativeNumber(group.dropRate)
+        && typeof group.dropItemId === "string"
+        && typeof group.looted === "boolean";
 }
 
 function isActiveCombat(value: unknown): value is ActiveCombat | null {

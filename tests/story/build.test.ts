@@ -195,7 +195,7 @@ describe("StoryView", () => {
         expect(characterDescription?.querySelector("[data-attribute='eyes']")?.getAttribute("style")).toContain("color");
     });
 
-    it("renders the legacy influence meters and disabled future sidebar actions", () => {
+    it("renders the legacy influence meters and the sidebar actions", () => {
         const sidebarRoot = document.createElement("aside");
         const sidebar = new SidebarView(sidebarRoot, []);
 
@@ -218,7 +218,7 @@ describe("StoryView", () => {
         expect(control?.value).toBe(90);
         expect(sidebarRoot.querySelectorAll(".sidebar-influence")).toHaveLength(3);
         expect(sidebarRoot.querySelectorAll<HTMLButtonElement>(".sidebar-action:disabled"))
-            .toHaveLength(3);
+            .toHaveLength(4);
         expect(sidebarRoot.querySelector('[data-sidebar-action="settings"]')?.textContent).toBe("Settings");
         expect(sidebarRoot.querySelector('[data-sidebar-action="saves"]')?.textContent).toBe("Saves");
         expect(sidebarRoot.querySelector('[data-sidebar-action="info"]')?.textContent).toBe("Info");
@@ -386,6 +386,7 @@ function createRenderOptions(overrides: Partial<StoryViewRenderOptions> = {}): S
         onEventChoice: vi.fn(),
         onQteResult: vi.fn(),
         onRestart: vi.fn(),
+        onRespawn: vi.fn(),
         ...overrides,
     };
 }

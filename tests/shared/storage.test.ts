@@ -18,7 +18,7 @@ describe("SaveStorage", () => {
         const repository = new SaveStorage(storage);
 
         expect(repository.load()).toEqual({
-            schemaVersion: 7,
+            schemaVersion: 8,
             currentSceneId: "0_2",
             sceneHistory: [],
             choicesMade: { "0_1": "continue" },
@@ -31,9 +31,14 @@ describe("SaveStorage", () => {
             events: {},
             qteResults: {},
             activeCombat: null,
+            inventory: { "soul-redeemer": 1 },
+            checkpoint: "0_0",
+            deathReason: null,
+            enemyGroup: null,
+            mapUnlocked: false,
         });
-        expect(JSON.parse(storage.getItem("gatch-tower.game.v7") ?? "null")).toMatchObject({
-            schemaVersion: 7,
+        expect(JSON.parse(storage.getItem("gatch-tower.game.v8") ?? "null")).toMatchObject({
+            schemaVersion: 8,
             currentSceneId: "0_2",
         });
     });
@@ -43,7 +48,7 @@ describe("SaveStorage", () => {
         storage.clear();
         const repository = new SaveStorage(storage);
         const state: GameState = {
-            schemaVersion: 7,
+            schemaVersion: 8,
             currentSceneId: "0_1",
             sceneHistory: ["0_0"],
             choicesMade: { "0_0": "blue" },
@@ -58,6 +63,11 @@ describe("SaveStorage", () => {
                 "1_3": { result: "perfect", score: 2, perfectCount: 1, successCount: 0, failCount: 0 },
             },
             activeCombat: new CombatEngine().createCombat(COMBAT_ENCOUNTERS.mossCrawler!),
+            inventory: { "soul-redeemer": 1 },
+            checkpoint: "0_0",
+            deathReason: null,
+            enemyGroup: null,
+            mapUnlocked: false,
         };
 
         repository.save(state);
@@ -78,11 +88,11 @@ describe("SaveStorage", () => {
         const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
-            schemaVersion: 7,
+            schemaVersion: 8,
             statuses: { health: 100, mana: 0 },
             manaUnlocked: true,
         });
-        expect(storage.getItem("gatch-tower.game.v7")).not.toBeNull();
+        expect(storage.getItem("gatch-tower.game.v8")).not.toBeNull();
     });
 
     it("migrates version 6 saves to the combat-aware schema", () => {
@@ -99,12 +109,12 @@ describe("SaveStorage", () => {
         const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
-            schemaVersion: 7,
+            schemaVersion: 8,
             currentSceneId: "1_1",
             statuses: { health: 70 },
             activeCombat: null,
         });
-        expect(storage.getItem("gatch-tower.game.v7")).not.toBeNull();
+        expect(storage.getItem("gatch-tower.game.v8")).not.toBeNull();
     });
 
     it("migrates version 4 saves with the new death-state field", () => {
@@ -125,7 +135,7 @@ describe("SaveStorage", () => {
         const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
-            schemaVersion: 7,
+            schemaVersion: 8,
             currentSceneId: "1_6",
             statuses: { health: 0, mana: 0, comprehension: 0 },
             discoveries: ["moss-figure"],
@@ -133,7 +143,7 @@ describe("SaveStorage", () => {
             manaUnlocked: false,
         });
         expect(state?.statuses.pain).toBe(0);
-        expect(storage.getItem("gatch-tower.game.v7")).not.toBeNull();
+        expect(storage.getItem("gatch-tower.game.v8")).not.toBeNull();
     });
 
     it("rejects saves with malformed state fields", () => {

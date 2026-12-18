@@ -24,7 +24,13 @@ Story choices and variants can use conditions for character choices, discoveries
 
 Health and Mana are bounded from 0 to 100. Comprehension has a minimum of 0. Pain, Fatigue, Fear, Stress, Trauma, Addiction, Sickness, Bleed, and Control are bounded influence meters that scenes can change through the existing `applyStatus` story effect. New games start with 0 Mana and 0 for each influence except Control, which starts at 70. Zero-valued statuses and influences are hidden, except Health remains visible. Mana is hidden until first gained, then stays visible even when depleted; this unlock state is saved. A scene can set `deathSceneId` to route choices that cause death or reduce Health to zero; the explicit saved death state prevents choices or events from returning the player to active gameplay. Scenes marked `gameOver` offer a new-game action. New games start with 100 Health and 0 Comprehension. The save repository migrates previous save versions to the current format.
 
-The persistent sidebar displays current statuses, the legacy influence meters, character choices, active effects, and discovered clues. Clue details remain available there after leaving the discovery scene. The sidebar can be collapsed. Settings, Saves, and Info buttons are present as disabled placeholders until their systems are available in the TypeScript game.
+The persistent sidebar displays current statuses, the legacy influence meters, character choices, active effects, and discovered clues. Clue details remain available there after leaving the discovery scene. The sidebar can be collapsed. Its buttons open the inventory, settings, saves, info and (once unlocked) tower map windows.
+
+### Saves, items and death
+
+The game autosaves after every action and keeps five named slots next to it. Keys 1-9 pick a choice, I opens the inventory and Escape closes a window. Scenes marked `checkpoint` are where a dead player respawns, keeping what they found. Items are defined in `scripts/chapters/items.ts`; a choice gives one with the `addItem` effect.
+
+Scenes marked `hasEnemies` roll a random group from `scripts/chapters/enemies.ts`; `{count}`, `{enemy}` and `{plural}` in their text describe it. A `{ type: "chance" }` destination sends the player to one of two scenes.
 
 ### Grid combat prototype
 

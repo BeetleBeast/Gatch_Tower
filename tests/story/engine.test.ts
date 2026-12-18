@@ -73,7 +73,7 @@ const scenes: Readonly<Record<SceneId, StoryScene>> = {
 
 function createState(currentSceneId: SceneId = "0_0"): GameState {
     return {
-        schemaVersion: 7,
+        schemaVersion: 8,
         currentSceneId,
         sceneHistory: [],
         choicesMade: {},
@@ -86,6 +86,11 @@ function createState(currentSceneId: SceneId = "0_0"): GameState {
         events: {},
         qteResults: {},
         activeCombat: null,
+        inventory: {},
+        checkpoint: "0_0",
+        deathReason: null,
+        enemyGroup: null,
+        mapUnlocked: false,
     };
 }
 
@@ -250,7 +255,7 @@ describe("StoryEngine", () => {
             statuses: { health: 10 },
             isDead: false,
             activeCombat: null,
-            combatMessage: "You were driven back, but survived.",
+            notice: "You were driven back, but survived.",
         });
     });
 

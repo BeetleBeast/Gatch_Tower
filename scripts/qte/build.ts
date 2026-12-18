@@ -50,8 +50,14 @@ export class BarQteView {
                 return;
             }
 
+            container.querySelectorAll(".qte-round").forEach((previous) => previous.remove());
             const round = document.createElement("section");
             round.className = "qte-round";
+            const angle = config.angles?.[roundIndex % config.angles.length];
+            if (angle !== undefined) {
+                round.classList.add("qte-round--angled");
+                round.style.transform = `rotate(${angle}deg)`;
+            }
             round.setAttribute("aria-label", `Quick-time event ${roundIndex + 1} of ${config.amount}`);
 
             const instructions = document.createElement("p");
@@ -138,7 +144,7 @@ export class BarQteView {
             const registerInput = (): void => {
                 const elapsed = window.performance.now() - startTime;
                 const progress = Math.min(elapsed / config.durationMs, 1);
-                const width = bar.getBoundingClientRect().width || BAR_WIDTH;
+                const width = bar.offsetWidth || BAR_WIDTH;
                 const markerCenter = progress * (width - MARKER_WIDTH) + MARKER_WIDTH / 2;
                 const markerPosition = markerCenter / width;
                 const result = markerPosition >= PERFECT_START && markerPosition <= PERFECT_END
@@ -152,7 +158,7 @@ export class BarQteView {
             const animate = (now: number): void => {
                 if (finished) return;
                 const progress = Math.min((now - startTime) / config.durationMs, 1);
-                const width = bar.getBoundingClientRect().width || BAR_WIDTH;
+                const width = bar.offsetWidth || BAR_WIDTH;
                 marker.style.left = `${progress * (width - MARKER_WIDTH)}px`;
                 bar.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
                 if (progress >= 1) {

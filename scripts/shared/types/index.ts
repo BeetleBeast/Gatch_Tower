@@ -1,4 +1,7 @@
 export type { GameState, StartScreenActions } from "./game";
+export type { EnemyEncounter, EnemyGroupDefinition } from "./enemies";
+export type { ItemDefinition } from "./items";
+export type { MenuPanel, SaveSlot, Settings, SidebarAction } from "./menu";
 export type { QteConfig, QteHitResult, QteResultType, QteRoundRunner, QteSequenceResult } from "./qte";
 export type {
     ActiveEffect,

@@ -16,10 +16,10 @@ describe("RandomEncounters", () => {
         expect(encounters.tryRandomEncounter("0_0")).toEqual([ALL_EVENTS[0]]);
     });
 
-    it("does not offer teleportation to a chapter that has not been implemented", () => {
+    it("offers the ride to chapter 2 in the early chapters", () => {
         const encounters = new RandomEncounters(ALL_EVENTS, () => 0.99);
 
-        expect(encounters.tryRandomEncounter("1_0")).toBeNull();
+        expect(encounters.tryRandomEncounter("1_0")?.[0]?.name).toBe("Teleportation");
     });
 
     it("can select two events only when both allow multiple events", () => {

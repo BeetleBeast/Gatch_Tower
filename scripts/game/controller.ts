@@ -4,7 +4,7 @@ import type { StoryView } from "../story/build";
 import type { StoryEngine } from "../story/engine";
 import type { RandomEncounters } from "../story/encounters";
 import type { SaveStorage } from "../shared/db/Storage";
-import type { Event, GameState, QteSequenceResult, SceneId, StoryScene, CombatEncounterDefinition, CombatResult, CombatViewActions, StartScreenActions } from "../shared/types";
+import type { Event, GameState, MenuPanel, QteSequenceResult, SceneId, StoryScene, CombatEncounterDefinition, CombatResult, CombatViewActions, StartScreenActions } from "../shared/types";
 import { CombatEngine } from "../combat/engine";
 
 export class GameController {
@@ -16,6 +16,9 @@ export class GameController {
     private readonly randomEncounters: Pick<RandomEncounters, "tryRandomEncounter">;
     private readonly combatEngine = new CombatEngine();
     private readonly combatEncounters: Readonly<Record<string, CombatEncounterDefinition>>;
+    private readonly openPanel: (panel: MenuPanel) => void;
+    /** The state on screen; null until a game is started or loaded. */
+    private currentState: GameState | null = null;
 
     constructor(
         startScreen: Pick<StartScreen, "show" | "showMessage" | "hide">,
@@ -25,7 +28,9 @@ export class GameController {
         storyEngine: StoryEngine,
         randomEncounters: Pick<RandomEncounters, "tryRandomEncounter">,
         combatEncounters: Readonly<Record<string, CombatEncounterDefinition>> = {},
+        openPanel: (panel: MenuPanel) => void = () => {},
     ) {
+        this.openPanel = openPanel;
         this.startScreen = startScreen;
         this.storyView = storyView;
         this.saveRepository = saveRepository;
@@ -39,8 +44,50 @@ export class GameController {
         const actions: StartScreenActions = {
             onContinue: () => this.continueGame(),
             onNewGame: () => this.beginNewGame(),
+            onLoad: () => this.openPanel("saves"),
+            onSettings: () => this.openPanel("settings"),
         }
         this.startScreen.show(actions);
+    }
+
+    public getState(): GameState | null {
+        return this.currentState;
+    }
+
+    /** Continues from a save slot. */
+    public loadState(state: GameState): void {
+        try {
+            this.saveRepository.save(state);
+            this.openGame(state);
+        } catch (error) {
+            this.reportLoadError("Could not load the save.", error);
+        }
+    }
+
+    public restart(): void {
+        this.beginNewGame();
+    }
+
+    public useItem(itemId: string): void {
+        const state = this.currentState;
+        if (!state) return;
+        this.advance(state, () => this.storyEngine.useItem(state, itemId), "Could not use this item.");
+    }
+
+    private reportLoadError(message: string, error: unknown): void {
+        this.reportError(message, error, this.currentState ? this.storyView : this.startScreen);
+    }
+
+    /** Applies a change to the state, then saves and draws it if anything changed. */
+    private advance(state: GameState, change: () => GameState, failure: string): void {
+        try {
+            const nextState = change();
+            if (nextState === state) return;
+            this.saveRepository.save(nextState);
+            this.renderScene(nextState, this.storyEngine.getSceneForState(nextState));
+        } catch (error) {
+            this.reportError(failure, error, this.storyView);
+        }
     }
 
     private continueGame(): void {
@@ -60,7 +107,7 @@ export class GameController {
             this.saveRepository.save(state);
             this.openGame(state);
         } catch (error) {
-            this.reportError("Could not start a new game.", error, this.startScreen);
+            this.reportLoadError("Could not start a new game.", error);
         }
     }
 
@@ -70,7 +117,7 @@ export class GameController {
             this.startScreen.hide();
             this.renderScene(state, scene);
         } catch (error) {
-            this.reportError("Could not open this scene.", error, this.startScreen);
+            this.reportLoadError("Could not open this scene.", error);
         }
     }
 
@@ -105,6 +152,7 @@ export class GameController {
     }
 
     private renderScene(state: GameState, scene: StoryScene, selectedEvents?: readonly Event[]): void {
+        this.currentState = state;
         if (state.activeCombat) {
             this.renderCombat(state);
             return;
@@ -124,10 +172,13 @@ export class GameController {
                 discoveries: state.discoveries,
                 activeEffects: state.effects,
                 isDead: state.isDead,
-                ...(state.combatMessage !== undefined ? { combatMessage: state.combatMessage } : {}),
+                mapUnlocked: state.mapUnlocked,
+                ...(state.notice !== undefined ? { notice: state.notice } : {}),
+                ...(scene.qte && state.qteResults[scene.id] ? { qteResult: state.qteResults[scene.id]! } : {}),
                 onChoice: (choiceId) => this.choose(sceneState, choiceId),
                 onEventChoice: (event, choice) => this.chooseEvent(sceneState, event, choice.id, events),
                 onRestart: () => this.beginNewGame(),
+                onRespawn: () => this.advance(sceneState, () => this.storyEngine.respawn(sceneState), "Could not respawn."),
                 onQteResult: (result) => {
                     sceneState = this.saveQteResult(sceneState, scene.id, result);
                 },
@@ -148,6 +199,7 @@ export class GameController {
 
     private renderCombat(state: GameState): void {
         if (!state.activeCombat) return;
+        this.currentState = state;
         const encounter = this.combatEncounters[state.activeCombat.encounterId];
         if (!encounter) throw new Error(`Active combat references unknown encounter "${state.activeCombat.encounterId}".`);
         const actions: CombatViewActions = {
@@ -191,6 +243,7 @@ export class GameController {
             },
         };
 
+        this.currentState = updatedState;
         try {
             this.saveRepository.save(updatedState);
         } catch (error) {

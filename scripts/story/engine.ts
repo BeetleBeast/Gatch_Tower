@@ -1,14 +1,20 @@
 import { EffectEngine } from "./effects";
+import { collectDrop, describeEnemies, rollEnemies } from "./enemies";
+import { ITEMS } from "../chapters/items";
 import { STATUS_LIMITS } from "../shared/constants";
 import type { CombatOutcomeDefinition, CombatResult, Event, GameState, SceneDestination, SceneId, StoryChoice, StoryCondition, StoryScene } from "../shared/types";
+
+const DEFAULT_DEATH_REASON = "of your injuries";
 
 export class StoryEngine {
     private readonly scenes: Readonly<Record<SceneId, StoryScene>>;
     private readonly effectEngine: EffectEngine;
     private readonly discoveryIds: ReadonlySet<string>;
     private readonly gameOverSceneId: SceneId | undefined;
+    private readonly random: () => number;
 
-    constructor(scenes: Readonly<Record<SceneId, StoryScene>>, events: readonly Event[] = []) {
+    constructor(scenes: Readonly<Record<SceneId, StoryScene>>, events: readonly Event[] = [], random: () => number = Math.random) {
+        this.random = random;
         this.scenes = scenes;
         this.effectEngine = new EffectEngine();
         const discoveryIds = new Set<string>();
@@ -54,6 +60,11 @@ export class StoryEngine {
         if (destination.type === "scene" && !this.scenes[destination.sceneId]) {
             throw new Error(`Destination scene "${destination.sceneId}" referenced by ${sourceDescription} does not exist.`);
         }
+        if (destination.type === "chance") {
+            for (const sceneId of [destination.hit, destination.miss]) {
+                if (!this.scenes[sceneId]) throw new Error(`Destination scene "${sceneId}" referenced by ${sourceDescription} does not exist.`);
+            }
+        }
         if (destination.type === "death" && sourceScene && !sourceScene.deathSceneId) {
             throw new Error(`${sourceDescription} uses a death destination, but the scene does not define a death scene.`);
         }
@@ -66,22 +77,39 @@ export class StoryEngine {
         return scene;
     }
 
+    /** The scene as the player should see it right now. */
     public getSceneForState(state: GameState): StoryScene {
-        if (state.isDead) {
-            if (!this.gameOverSceneId) throw new Error("The story does not define a game-over scene.");
-            return this.getScene(this.gameOverSceneId);
-        }
+        if (state.isDead) return this.getDeathScene(state);
         if ((state.statuses.health ?? 0) <= 0) throw new Error("A player with no Health must be marked dead.");
 
         const scene = this.getScene(state.currentSceneId);
         const variant = scene.variants?.find((candidate) => conditionMatches(candidate.condition, state));
-        const choices = variant?.choices ?? scene.choices;
-
-        return {
+        const confused = hasDebuff(state, "Confusion");
+        const pacified = hasDebuff(state, "Pacified");
+        const choices = (variant?.choices ?? scene.choices)
+            .filter((choice) => choiceIsAvailable(choice, state))
+            .map((choice) => ({
+                ...choice,
+                ...(confused && choice.confusedLabel ? { label: choice.confusedLabel } : {}),
+                ...(pacified && choice.aggressive ? { blocked: true } : {}),
+            }));
+        const view: StoryScene = {
             ...scene,
             ...(variant ? { text: variant.text } : {}),
-            choices: choices.filter((choice) => choiceIsAvailable(choice, state)),
+            ...(confused && scene.confusedTitle ? { title: scene.confusedTitle } : {}),
+            choices,
         };
+
+        return scene.hasEnemies ? describeEnemies(view, state.enemyGroup) : view;
+    }
+
+    private getDeathScene(state: GameState): StoryScene {
+        if (!this.gameOverSceneId) throw new Error("The story does not define a game-over scene.");
+        const scene = this.getScene(this.gameOverSceneId);
+        const reason = state.deathReason ?? DEFAULT_DEATH_REASON;
+        const fill = (line: string): string => line.replace("{reason}", reason);
+
+        return { ...scene, text: Array.isArray(scene.text) ? scene.text.map(fill) : fill(scene.text) };
     }
 
     public getEventForState(event: Event, state: GameState): Event {
@@ -106,11 +134,14 @@ export class StoryEngine {
         state: GameState,
         currentScene: StoryScene,
     ): { sceneId: SceneId; sceneHistory: SceneId[] } {
-        if (destination.type === "scene") {
-            this.getScene(destination.sceneId);
-            
+        if (destination.type === "scene" || destination.type === "chance") {
+            const target = destination.type === "scene"
+                ? destination.sceneId
+                : this.random() < destination.odds ? destination.hit : destination.miss;
+            this.getScene(target);
+
             return {
-                sceneId: destination.sceneId,
+                sceneId: target,
                 sceneHistory: [...state.sceneHistory, currentScene.id],
             };
         }
@@ -145,11 +176,15 @@ export class StoryEngine {
         return assertNever(destination);
     }
 
-    private applyEffects(state: GameState, choice: StoryChoice): Pick<GameState, "characterChoices" | "statuses" | "manaUnlocked" | "discoveries" | "effects"> {
+    private applyEffects(state: GameState, choice: StoryChoice): Pick<GameState, "characterChoices" | "statuses" | "manaUnlocked" | "discoveries" | "effects" | "inventory" | "enemyGroup" | "notice" | "deathReason"> {
         const characterChoices = { ...state.characterChoices };
         const statuses = { ...state.statuses };
         let manaUnlocked = state.manaUnlocked;
         const discoveries = [...state.discoveries];
+        const inventory = { ...state.inventory };
+        let enemyGroup = state.enemyGroup;
+        let notice: string | undefined;
+        let deathReason: string | null = null;
 
         for (const effect of choice.effects ?? []) {
             switch (effect.type) {
@@ -159,6 +194,7 @@ export class StoryEngine {
                 case "applyStatus":
                     statuses[effect.status] = clampStatus(effect.status, (statuses[effect.status] ?? 0) + effect.amount);
                     if (effect.status === "mana" && effect.amount > 0) manaUnlocked = true;
+                    if (effect.status === "health" && statuses.health === 0) deathReason = effect.deathReason ?? null;
                     break;
                 case "discover":
                     if (!this.discoveryIds.has(effect.discoveryId)) {
@@ -166,6 +202,17 @@ export class StoryEngine {
                     }
                     if (!discoveries.includes(effect.discoveryId)) discoveries.push(effect.discoveryId);
                     break;
+                case "addItem":
+                    if (!ITEMS[effect.itemId]) throw new Error(`Item "${effect.itemId}" is not defined.`);
+                    inventory[effect.itemId] = (inventory[effect.itemId] ?? 0) + 1;
+                    break;
+                case "collectDrop": {
+                    const drop = collectDrop(state.enemyGroup, this.random);
+                    enemyGroup = drop.group;
+                    notice = drop.notice;
+                    if (drop.quantity > 0) inventory[drop.group.dropItemId] = (inventory[drop.group.dropItemId] ?? 0) + drop.quantity;
+                    break;
+                }
                 case "applyEffect":
                 case "removeEffect":
                     break;
@@ -178,6 +225,10 @@ export class StoryEngine {
             manaUnlocked,
             discoveries,
             effects: this.effectEngine.applyChoiceEffects(state.effects, choice.effects ?? []),
+            inventory,
+            enemyGroup,
+            deathReason,
+            ...(notice !== undefined ? { notice } : {}),
         };
     }
 
@@ -185,6 +236,7 @@ export class StoryEngine {
         this.assertAlive(state);
         const scene = this.getSceneForState(state);
         const choice = this.findChoice(scene, choiceId);
+        if (choice.blocked) throw new Error(`Choice "${choiceId}" cannot be picked while pacified.`);
         return this.applyChoice(state, choice, choiceId);
     }
 
@@ -219,9 +271,9 @@ export class StoryEngine {
             if (!discoveries.includes(discovery)) discoveries.push(discovery);
         }
 
-        const { combatMessage: _combatMessage, ...stateWithoutCombatMessage } = state;
-        return {
-            ...stateWithoutCombatMessage,
+        const { notice: _notice, ...stateWithoutNotice } = state;
+        const completed: GameState = {
+            ...stateWithoutNotice,
             currentSceneId: finalSceneId ?? sceneId,
             sceneHistory: sceneId === state.currentSceneId
                 ? [...state.sceneHistory]
@@ -229,8 +281,63 @@ export class StoryEngine {
             statuses: isDead ? { ...statuses, health: 0 } : statuses,
             discoveries,
             isDead,
+            deathReason: isDead ? outcome.deathReason ?? null : null,
             activeCombat: null,
-            ...(outcome.message !== undefined ? { combatMessage: outcome.message } : {}),
+            ...(outcome.message !== undefined ? { notice: outcome.message } : {}),
+        };
+        return completed.currentSceneId === state.currentSceneId ? completed : this.enterScene(completed);
+    }
+
+    /** Using an item from the inventory. Most do nothing. */
+    public useItem(state: GameState, itemId: string): GameState {
+        this.assertAlive(state);
+        if (!state.inventory[itemId]) throw new Error(`You do not have the item "${itemId}".`);
+        const reason = ITEMS[itemId]?.deathReason;
+        if (!reason) return state;
+        if (!this.gameOverSceneId) throw new Error("The story does not define a game-over scene.");
+
+        const { notice: _notice, ...rest } = state;
+        return {
+            ...rest,
+            currentSceneId: this.gameOverSceneId,
+            sceneHistory: [...state.sceneHistory, state.currentSceneId],
+            statuses: { ...state.statuses, health: 0 },
+            isDead: true,
+            deathReason: reason,
+            activeCombat: null,
+        };
+    }
+
+    /** Returns a dead player to the last checkpoint with full Health. */
+    public respawn(state: GameState): GameState {
+        if (!state.isDead) throw new Error("A player who is alive cannot respawn.");
+        this.getScene(state.checkpoint);
+
+        const { notice: _notice, ...rest } = state;
+        return this.enterScene({
+            ...rest,
+            currentSceneId: state.checkpoint,
+            sceneHistory: [],
+            statuses: { ...state.statuses, health: 100 },
+            effects: {},
+            isDead: false,
+            deathReason: null,
+            activeCombat: null,
+            enemyGroup: null,
+        });
+    }
+
+    /** Everything that happens on arriving in a scene. */
+    private enterScene(state: GameState): GameState {
+        const scene = this.getScene(state.currentSceneId);
+        const { [scene.id]: _previousResult, ...qteResults } = state.qteResults;
+
+        return {
+            ...state,
+            qteResults,
+            checkpoint: scene.checkpoint ? scene.id : state.checkpoint,
+            mapUnlocked: state.mapUnlocked || scene.unlocksMap === true,
+            enemyGroup: scene.hasEnemies ? state.enemyGroup ?? rollEnemies(this.random) : null,
         };
     }
 
@@ -248,9 +355,9 @@ export class StoryEngine {
             ? [...destination.sceneHistory, scene.id]
             : destination.sceneHistory;
 
-        const { combatMessage: _combatMessage, ...stateWithoutCombatMessage } = state;
-        return {
-            ...stateWithoutCombatMessage,
+        const { notice: _notice, ...stateWithoutNotice } = state;
+        const nextState: GameState = {
+            ...stateWithoutNotice,
             currentSceneId: sceneId ?? destination.sceneId,
             sceneHistory,
             choicesMade: {
@@ -260,7 +367,9 @@ export class StoryEngine {
             ...effects,
             statuses: isDead ? { ...statuses, health: 0 } : statuses,
             isDead,
+            deathReason: isDead ? effects.deathReason : null,
         };
+        return nextState.currentSceneId === state.currentSceneId ? nextState : this.enterScene(nextState);
     }
 
     private assertAlive(state: GameState): void {
@@ -281,6 +390,8 @@ function conditionMatches(condition: StoryCondition, state: GameState): boolean 
             return (state.statuses[condition.status] ?? 0) >= condition.amount;
         case "statusBelow":
             return (state.statuses[condition.status] ?? 0) < condition.amount;
+        case "dropAvailable":
+            return state.enemyGroup?.looted !== true;
         case "allOf":
             return condition.conditions.every((candidate) => conditionMatches(candidate, state));
     }
@@ -289,6 +400,10 @@ function conditionMatches(condition: StoryCondition, state: GameState): boolean 
 function choiceIsAvailable(choice: StoryChoice, state: GameState): boolean {
     return (choice.destination.type !== "back" || state.sceneHistory.length > 0)
         && (!choice.condition || conditionMatches(choice.condition, state));
+}
+
+function hasDebuff(state: GameState, target: string): boolean {
+    return Object.values(state.effects).some((effect) => effect.kind === "debuff" && effect.target === target);
 }
 
 function clampStatus(status: string, value: number): number {

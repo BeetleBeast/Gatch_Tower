@@ -14,8 +14,10 @@ export class StoryView {
     private readonly sidebar: SidebarView | undefined;
     private currentTextElements: HTMLElement[] = [];
     private currentSceneController: AbortController | null = null;
+    private readonly isSlowTyping: () => boolean;
 
-    constructor(root: HTMLElement, textRenderer: Pick<StoryTextRenderer, "render" | "skip">, qteView: Pick<BarQteView, "play">, sidebar?: SidebarView) {
+    constructor(root: HTMLElement, textRenderer: Pick<StoryTextRenderer, "render" | "skip">, qteView: Pick<BarQteView, "play">, sidebar?: SidebarView, isSlowTyping: () => boolean = () => true) {
+        this.isSlowTyping = isSlowTyping;
         this.root = root;
         this.textRenderer = textRenderer;
         this.qteView = qteView;
@@ -27,15 +29,7 @@ export class StoryView {
     public render(scene: StoryScene, options: StoryViewRenderOptions): void {
         this.cancelCurrentScene();
 
-        const content = this.contentView.create(
-            scene,
-            options.events,
-            options.discoveries,
-            options.onChoice,
-            options.onEventChoice,
-            options.onRestart,
-            options.combatMessage,
-        );
+        const content = this.contentView.create(scene, options, () => this.finishTyping());
         this.sidebar?.render({
             scene,
             statuses: options.statuses,
@@ -44,12 +38,18 @@ export class StoryView {
             effects: options.activeEffects,
             discoveries: options.discoveries,
             isDead: options.isDead,
+            ...(options.mapUnlocked !== undefined ? { mapUnlocked: options.mapUnlocked } : {}),
         });
         this.currentTextElements = content.textRequests.map(({ target }) => target);
+        const blinded = Object.values(options.activeEffects)
+            .find((effect) => effect.kind === "debuff" && effect.target === "Blinded");
+        if (blinded) content.element.style.opacity = String(Math.max(0.1, 1 - blinded.magnitude / 100));
         this.root.replaceChildren(content.element);
 
         this.renderText(content.textRequests);
-        if (scene.qte && content.qteContainer) {
+        if (scene.qte && content.qteContainer && options.qteResult) {
+            this.showQteResult(content.qteContainer, options.qteResult);
+        } else if (scene.qte && content.qteContainer) {
             this.playQte(scene, content.qteContainer, content.choiceButtons, options.onQteResult);
         }
 
@@ -67,9 +67,17 @@ export class StoryView {
         this.currentTextElements = [];
     }
 
+    /** Prints any text still being typed. True if there was some. */
+    private finishTyping(): boolean {
+        return this.currentTextElements.map((element) => this.textRenderer.skip(element)).includes(true);
+    }
+
     private renderText(requests: readonly TextRenderRequest[]): void {
         for (const request of requests) {
-            void this.textRenderer.render(request).catch((error: unknown) => {
+            const shown = this.isSlowTyping()
+                ? request
+                : { ...request, options: { ...request.options, printImmediately: true } };
+            void this.textRenderer.render(shown).catch((error: unknown) => {
                 this.showError(`Could not render story text: ${String(error)}`);
             });
         }
@@ -89,17 +97,13 @@ export class StoryView {
             .then((result) => {
                 if (controller.signal.aborted) return;
                 this.showQteResult(container, result);
-                choiceButtons.forEach((button) => {
-                    button.disabled = false;
-                });
+                enableChoices(choiceButtons);
                 onQteResult(result);
             })
             .catch((error: unknown) => {
                 if (controller.signal.aborted) return;
                 this.showError(`Could not run the quick-time event: ${String(error)}`);
-                choiceButtons.forEach((button) => {
-                    button.disabled = false;
-                });
+                enableChoices(choiceButtons);
             });
     }
 
@@ -123,4 +127,8 @@ export class StoryView {
 
         errorElement.textContent = message;
     }
+}
+
+function enableChoices(buttons: readonly HTMLButtonElement[]): void {
+    for (const button of buttons) button.disabled = button.dataset.blocked === "true";
 }

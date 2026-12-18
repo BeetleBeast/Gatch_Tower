@@ -1,5 +1,5 @@
 import type { StoryTextRenderer } from "../../text/renderer";
-import type { Event, StoryChoice, StoryContent, StoryScene, TextRenderRequest } from "../../shared/types";
+import type { StoryContent, StoryScene, StoryViewRenderOptions, TextRenderRequest } from "../../shared/types";
 import { createStoryChoiceList } from "./choices";
 import { StoryEventView } from "./event";
 
@@ -12,29 +12,25 @@ export class StoryContentView {
         this.eventView = new StoryEventView(textRenderer);
     }
 
-    public create(
-        scene: StoryScene,
-        events: readonly Event[],
-        discoveries: readonly string[],
-        onChoice: (choiceId: string) => void,
-        onEventChoice: (event: Event, choice: StoryChoice) => void,
-        onRestart: () => void,
-        combatMessage?: string,
-    ): StoryContent {
+    public create(scene: StoryScene, options: StoryViewRenderOptions, interrupt: () => boolean): StoryContent {
+        const { events, discoveries, onChoice, onEventChoice, onRestart, onRespawn, notice } = options;
         const element = document.createElement("section");
         element.className = "main";
+        if (options.isDead) element.classList.add("story-dead");
 
         const textRequests: TextRenderRequest[] = [];
         const choiceButtons: HTMLButtonElement[] = [];
         const includeOriginalScene = events.every((event) => event.includeOriginalScene);
+        const waitsForQte = Boolean(scene.qte) && !options.qteResult;
         let qteContainer: HTMLElement | null = null;
+        let nextNumber = 1;
 
         if (includeOriginalScene) {
-            if (combatMessage) {
+            if (notice) {
                 const outcome = document.createElement("p");
-                outcome.className = "combat-outcome";
+                outcome.className = "story-notice";
                 outcome.setAttribute("role", "status");
-                outcome.textContent = combatMessage;
+                outcome.textContent = notice;
                 element.append(outcome);
             }
             element.append(this.createSceneTitle(scene.title));
@@ -70,9 +66,10 @@ export class StoryContentView {
                 scene.choices,
                 (choice) => onChoice(choice.id),
                 "Story choices",
-                { disabled: Boolean(scene.qte) },
+                { disabled: waitsForQte, interrupt },
             );
             choiceButtons.push(...sceneChoices.buttons);
+            nextNumber += sceneChoices.buttons.length;
             if (scene.choices.length === 0 && !scene.gameOver) {
                 const note = document.createElement("p");
                 note.textContent = "This is the end of the story content migrated so far.";
@@ -81,6 +78,14 @@ export class StoryContentView {
             element.append(sceneChoices.navigation);
 
             if (scene.gameOver) {
+                const respawnButton = document.createElement("button");
+                respawnButton.type = "button";
+                respawnButton.className = "story-respawn";
+                respawnButton.textContent = "Respawn at last checkpoint";
+                respawnButton.dataset.key = "1";
+                respawnButton.addEventListener("click", onRespawn, { once: true });
+                element.append(respawnButton);
+
                 const restartButton = document.createElement("button");
                 restartButton.type = "button";
                 restartButton.className = "story-restart";
@@ -99,11 +104,12 @@ export class StoryContentView {
         }
 
         for (const event of events) {
-            const eventContent = this.eventView.create(
-                event,
-                onEventChoice,
-                Boolean(includeOriginalScene && scene.qte),
-            );
+            const eventContent = this.eventView.create(event, onEventChoice, {
+                disabled: includeOriginalScene && waitsForQte,
+                startNumber: nextNumber,
+                interrupt,
+            });
+            nextNumber += eventContent.choiceButtons.length;
             element.append(eventContent.element);
             textRequests.push(eventContent.textRequest);
             choiceButtons.push(...eventContent.choiceButtons);

@@ -12,10 +12,20 @@ export interface StoryChoice {
     destination: SceneDestination;
     effects?: StoryEffect[];
     condition?: StoryCondition;
+    /** Time the action takes, shown after the label, e.g. "0:30". */
+    duration?: string;
+    /** Label shown instead while the player is confused. */
+    confusedLabel?: string;
+    /** A pacified player cannot pick this. */
+    aggressive?: boolean;
+    /** Set by the engine when the choice is shown but cannot be picked. */
+    blocked?: boolean;
 }
 export type StoryEffect =
     | { type: "setCharacterChoice"; record: Record<string, string>; }
-    | { type: "applyStatus"; status: string; amount: number }
+    | { type: "applyStatus"; status: string; amount: number; deathReason?: string }
+    | { type: "addItem"; itemId: string }
+    | { type: "collectDrop" }
     | { type: "discover"; discoveryId: string }
     | { type: "applyEffect"; effectId: string; kind: ActiveEffectKind; target: string; magnitude: number; durationChoices?: number }
     | { type: "removeEffect"; effectId: string };
@@ -32,6 +42,8 @@ export interface ActiveEffect {
 export type SceneDestination =
     | { type: "scene"; sceneId: SceneId }
     | { type: "combat"; encounterId: string }
+    /** `odds` (0-1) is the chance of ending up in `hit` instead of `miss`. */
+    | { type: "chance"; odds: number; hit: SceneId; miss: SceneId }
     | { type: "back" }
     | { type: "death" }
     | { type: 'None' };
@@ -52,6 +64,15 @@ export interface StoryScene {
     deathSceneId?: SceneId;
     gameOver?: boolean;
     sidebarTitle?: string;
+    /** Title shown instead while the player is confused. */
+    confusedTitle?: string;
+    /** Dying respawns the player at the last checkpoint passed. */
+    checkpoint?: boolean;
+    unlocksMap?: boolean;
+    /** Rolls a random enemy group; `{count}`, `{enemy}` and `{plural}` in the text describe it. */
+    hasEnemies?: boolean;
+    /** A quick-time event with one round per enemy in the group. */
+    enemyQte?: Pick<QteConfig, "countdownSeconds" | "input" | "angles">;
 }
 
 interface SceneVariant {
@@ -65,6 +86,7 @@ export type StoryCondition =
     | { type: "discovery"; discoveryId: string; discovered: boolean }
     | { type: "statusAtLeast"; status: string; amount: number }
     | { type: "statusBelow"; status: string; amount: number }
+    | { type: "dropAvailable" }
     | { type: "allOf"; conditions: StoryCondition[] };
 
 /** Everything the story screen needs to draw one scene. */
@@ -76,7 +98,11 @@ export interface StoryViewRenderOptions {
     discoveries: readonly string[];
     activeEffects: Readonly<Record<string, ActiveEffect>>;
     isDead: boolean;
-    combatMessage?: string;
+    mapUnlocked?: boolean;
+    notice?: string;
+    /** Set when this visit's quick-time event is already done. */
+    qteResult?: QteSequenceResult;
+    onRespawn: () => void;
     onChoice: (choiceId: string) => void;
     onEventChoice: (event: Event, choice: StoryChoice) => void;
     onQteResult: (result: QteSequenceResult) => void;
@@ -109,4 +135,5 @@ export interface SidebarRenderOptions {
     effects: Readonly<Record<string, ActiveEffect>>;
     discoveries: readonly string[];
     isDead: boolean;
+    mapUnlocked?: boolean;
 }

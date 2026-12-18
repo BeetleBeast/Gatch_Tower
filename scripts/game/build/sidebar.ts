@@ -1,4 +1,5 @@
-import type { SidebarRenderOptions, ActiveEffect, StoryScene } from "../../shared/types";
+import type { SidebarRenderOptions, ActiveEffect, StoryScene, SidebarAction } from "../../shared/types";
+import { CONTROL_LEVEL_COLORS, EFFECT_DESCRIPTIONS, STATUS_LEVEL_COLORS, STATUS_LEVEL_TEXTS } from "../../chapters/statuses";
 import { DEFAULT_GAME_STATUSES, GAME_INFLUENCE_STATUSES, STORY_CHOICE_COLORS } from "../../shared/constants";
 
 export class SidebarView {
@@ -9,10 +10,12 @@ export class SidebarView {
     private readonly discoveryDetails: ReadonlyMap<string, { title: string; text: string }>;
     private readonly characterChoiceLabels: ReadonlyMap<string, string>;
     private readonly characterChoiceColors: ReadonlyMap<string, string>;
+    private readonly onAction: ((action: SidebarAction) => void) | undefined;
     private collapsed = false;
 
-    constructor(root: HTMLElement, scenes: readonly StoryScene[]) {
+    constructor(root: HTMLElement, scenes: readonly StoryScene[], onAction?: (action: SidebarAction) => void) {
         this.root = root;
+        this.onAction = onAction;
         this.discoveryDetails = new Map(
             scenes.flatMap((scene) => (scene.hiddenText ?? []).map((discovery) => [
                 discovery.id,
@@ -72,7 +75,7 @@ export class SidebarView {
         const influences = this.createInfluences(options.statuses);
         if (influences) this.content.append(influences);
         this.content.append(this.createDiscoveries(options.discoveries));
-        this.content.append(this.createActions());
+        this.content.append(this.createActions(options));
     }
 
     private createStatuses(statuses: Readonly<Record<string, number>>, manaUnlocked: boolean): HTMLElement {
@@ -166,8 +169,13 @@ export class SidebarView {
             meter.max = 100;
             meter.value = value;
             meter.setAttribute("aria-label", `${influence.label}: ${value} of 100`);
-            meter.style.accentColor = getInfluenceColor(value, influence.id === "control");
-            item.append(label, valueElement, meter);
+            const level = getInfluenceLevel(value);
+            const colors = influence.id === "control" ? CONTROL_LEVEL_COLORS : STATUS_LEVEL_COLORS;
+            meter.style.accentColor = colors[level]!;
+            const description = document.createElement("span");
+            description.className = "sidebar-influence-text";
+            description.textContent = STATUS_LEVEL_TEXTS[influence.id]?.[level] ?? "";
+            item.append(label, valueElement, meter, description);
             list.append(item);
         }
 
@@ -176,19 +184,27 @@ export class SidebarView {
         return section;
     }
 
-    private createActions(): HTMLElement {
+    private createActions(options: SidebarRenderOptions): HTMLElement {
         const actions = document.createElement("nav");
         actions.className = "sidebar-actions";
         actions.setAttribute("aria-label", "Sidebar actions");
 
-        for (const label of ["Settings", "Saves", "Info"]) {
+        const entries: readonly (readonly [SidebarAction, string, boolean])[] = [
+            ["inventory", "Inventory", !options.isDead],
+            ["map", "Map", options.mapUnlocked === true],
+            ["settings", "Settings", true],
+            ["saves", "Saves", true],
+            ["info", "Info", true],
+        ];
+        for (const [action, label, visible] of entries) {
+            if (!visible) continue;
             const button = document.createElement("button");
             button.type = "button";
             button.className = "sidebar-action";
-            button.dataset.sidebarAction = label.toLowerCase();
+            button.dataset.sidebarAction = action;
             button.textContent = label;
-            button.title = "Coming soon";
-            button.disabled = true;
+            button.disabled = !this.onAction;
+            button.addEventListener("click", () => this.onAction?.(action));
             actions.append(button);
         }
 
@@ -252,6 +268,8 @@ export class SidebarView {
                     ? "Permanent"
                     : `${effect.remainingChoices} choice${effect.remainingChoices === 1 ? "" : "s"}`;
                 item.textContent = `${id}: ${change}${effect.magnitude} ${this.createLabel(effect.target)} (${duration})`;
+                const description = EFFECT_DESCRIPTIONS[effect.target];
+                if (description) item.title = `${description} ${effect.magnitude}`;
                 list.append(item);
             }
         }
@@ -320,7 +338,8 @@ export class SidebarView {
     }
 }
 
-function getInfluenceColor(value: number, inverted: boolean): string {
-    const hue = Math.round(inverted ? value * 1.2 : (100 - value) * 1.2);
-    return `hsl(${hue} 85% 45%)`;
+/** 0 for nothing, 1-10 for each ten percent, 11 when completely full. */
+function getInfluenceLevel(value: number): number {
+    if (value >= 100) return 11;
+    return Math.ceil(Math.max(0, value) / 10);
 }

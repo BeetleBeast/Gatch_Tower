@@ -25,6 +25,7 @@ export interface CombatOutcomeDefinition {
     destination?: SceneId;
     statusRewards?: Record<string, number>;
     discoveries?: string[];
+    deathReason?: string;
     gameOver?: boolean;
 }
 

@@ -20,7 +20,10 @@ export class StartScreen {
         const continueButton = this.createButton("Continue", actions.onContinue);
         const newGameButton = this.createButton("Start a new game", actions.onNewGame);
 
-        content.append(title, continueButton, newGameButton);
+        const loadButton = this.createButton("Load", actions.onLoad);
+        const settingsButton = this.createButton("Settings", actions.onSettings);
+
+        content.append(title, continueButton, newGameButton, loadButton, settingsButton);
         screen.append(content);
         this.root.replaceChildren(screen);
     }

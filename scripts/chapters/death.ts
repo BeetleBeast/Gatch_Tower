@@ -6,7 +6,8 @@ export const deathScenes: Readonly<Record<SceneId, StoryScene>> = {
         id: "death_0",
         title: "Death",
         sidebarTitle: "Game Over",
-        text: "You died.",
+        // {reason} is filled in with what killed the player.
+        text: "You died because {reason}",
         choices: [],
         gameOver: true,
     },

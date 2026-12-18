@@ -3,6 +3,7 @@ import type { SceneId, StoryScene } from "../../shared/types";
 export const floor00Scenes: Readonly<Record<SceneId, StoryScene>> = {
     "0_0": {
         id: "0_0",
+        checkpoint: true,
         title: "Into the new world",
         text: "You wake up in a dark cave, the damp air clinging to your skin as you grope for any semblance of direction. The sound of distant rumbling echoes through the cavern, urging you to explore. With each step, the path twists and turns, revealing ancient ruins and forgotten passages. As you navigate this mysterious labyrinth, the weight of uncertainty presses upon you, yet a flicker of curiosity ignites within.",
         choices: [
@@ -160,6 +161,7 @@ export const floor00Scenes: Readonly<Record<SceneId, StoryScene>> = {
     },
     "0_9": {
         id: "0_9",
+        checkpoint: true,
         title: "Into the new world",
         text: "Navigating the damp walls of the cavern, you seek an exit, fingers tracing the rough texture in search of escape. With each step, your determination grows, fueled by the desire to break free from the confines of this underground labyrinth.",
         choices: [

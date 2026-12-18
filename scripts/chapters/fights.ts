@@ -43,6 +43,7 @@ export const COMBAT_ENCOUNTERS: Readonly<Record<string, CombatEncounterDefinitio
             },
             defeat: {
                 message: "The cave crawler overpowers you.",
+                deathReason: "the cave crawler overpowered you",
                 gameOver: true,
             },
         },

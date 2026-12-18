@@ -119,13 +119,15 @@ export class StoryTextRenderer {
     /**
      * Immediately completes the active line and reveals all remaining lines.
      * Has no effect when the target is not currently being rendered.
+     * Returns true if there was typing left to finish.
      */
-    public skip(target: HTMLElement): void {
+    public skip(target: HTMLElement): boolean {
         const session = this.sessions.get(target);
-        if (!session) return;
+        if (!session || session.skipped) return false;
 
         session.skipped = true;
         this.skipActiveLines(session);
+        return true;
     }
 
     private resolveOptions(request: TextRenderRequest): TextRenderOptions {
