@@ -1,16 +1,11 @@
-import type { AnimationClockPort, TextEffectPort } from "../../../interfaces/index";
-import type { TextAnimationTiming } from "../../../types/index";
+import type { ActiveAnimation, TextAnimationTiming, TextEffect } from "../../shared/types";
+import type { AnimationClock } from "../../shared/utils/AnimationClock";
 
-interface ActiveAnimation {
-    controller: AbortController;
-    text: string;
-}
-
-export abstract class AbstractTextEffect implements TextEffectPort {
+export abstract class AbstractTextEffect implements TextEffect {
     private readonly activeAnimations = new Map<HTMLElement, ActiveAnimation>();
-    private readonly clock: AnimationClockPort;
+    private readonly clock: Pick<AnimationClock, "now" | "wait">;
 
-    constructor(clock: AnimationClockPort) {
+    constructor(clock: Pick<AnimationClock, "now" | "wait">) {
         this.clock = clock;
     }
 
@@ -40,7 +35,7 @@ export abstract class AbstractTextEffect implements TextEffectPort {
         this.activeAnimations.delete(target);
     }
 
-    protected getClock(): AnimationClockPort {
+    protected getClock(): Pick<AnimationClock, "now" | "wait"> {
         return this.clock;
     }
 

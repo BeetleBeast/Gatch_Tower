@@ -1,7 +1,5 @@
-import type { ActiveCombat, CombatEncounterDefinition } from "../../types";
-import type { CombatViewActions } from "../../interfaces";
+import type { ActiveCombat, CombatEncounterDefinition, CombatActionMode, CombatViewActions } from "../shared/types";
 
-type CombatActionMode = "move" | "attack" | "interact";
 
 export class CombatView {
     private readonly root: HTMLElement;

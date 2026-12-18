@@ -4,7 +4,7 @@
   "description": "---",
   "main": "ActionEffectHandlers.js",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --open /GachaTower.html",
+    "dev": "vite --host 127.0.0.1 --open /pages/GachaTower.html",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run"

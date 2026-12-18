@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import type { GameStateFactory, SaveRepository, StartScreenActions, StoryViewPort, StoryViewRenderOptions } from "../src/interfaces/index";
-import { StartGame } from "../src/app/startGame";
-import { StoryEngine } from "../src/domain/story/storyEngine";
-import { NewGameFactory } from "../src/domain/save/newGameFactory";
-import type { Event, GameState, SceneId, StoryScene } from "../src/types/index";
-import type { CombatEncounterDefinition } from "../src/types/index";
+import type { NewGameFactory as NewGame } from "../../scripts/game/newGame";
+import type { StoryView } from "../../scripts/story/build";
+import type { SaveStorage } from "../../scripts/shared/db/Storage";
+import type { StartScreenActions, StoryViewRenderOptions, Event, GameState, SceneId, StoryScene, CombatEncounterDefinition } from "../../scripts/shared/types";
+import { GameController } from "../../scripts/game/controller";
+import { StoryEngine } from "../../scripts/story/engine";
+import { NewGameFactory } from "../../scripts/game/newGame";
 
-describe("StartGame", () => {
+describe("GameController", () => {
     it("starts new games with no Mana and a locked Mana display", () => {
         const state = new NewGameFactory("0_0").create();
 
@@ -41,22 +42,23 @@ describe("StartGame", () => {
             "1_4": { id: "1_4", title: "Safe", text: "The path clears.", choices: [] },
         };
         const savedStates: GameState[] = [];
-        const saveRepository: SaveRepository = {
+        const saveRepository: Pick<SaveStorage, "load" | "save"> = {
             load: () => null,
             save: (state) => savedStates.push(state),
         };
-        const gameStateFactory: GameStateFactory = { create: () => initialState };
+        const gameStateFactory: Pick<NewGame, "create"> = { create: () => initialState };
         const startScreenActions: StartScreenActions[] = [];
         let onChoice: ((choiceId: string) => void) | undefined;
         let onQteResult: ((result: ReturnType<typeof createQteResult>) => void) | undefined;
-        const storyView: StoryViewPort = {
+        const storyView: Pick<StoryView, "render" | "renderCombat" | "showError"> = {
             render: vi.fn((_scene, options) => {
                 onChoice = options.onChoice;
                 onQteResult = options.onQteResult;
             }),
+            renderCombat: vi.fn(),
             showError: vi.fn(),
         };
-        const game = new StartGame(
+        const game = new GameController(
             { show: (actions) => startScreenActions.push(actions), showMessage: vi.fn(), hide: vi.fn() },
             storyView,
             saveRepository,
@@ -113,13 +115,14 @@ describe("StartGame", () => {
         const scene: StoryScene = { id: "0_0", title: "Opening", text: "Story text", choices: [] };
         const scenes: Readonly<Record<SceneId, StoryScene>> = { "0_0": scene };
         const eventSelector = { tryRandomEncounter: vi.fn(() => [event]) };
-        const renderOptions: Parameters<StoryViewPort["render"]>[1][] = [];
-        const storyView: StoryViewPort = {
+        const renderOptions: Parameters<StoryView["render"]>[1][] = [];
+        const storyView: Pick<StoryView, "render" | "renderCombat" | "showError"> = {
             render: vi.fn((_scene, options) => renderOptions.push(options)),
+            renderCombat: vi.fn(),
             showError: vi.fn(),
         };
         const startScreenActions: StartScreenActions[] = [];
-        const game = new StartGame(
+        const game = new GameController(
             { show: (actions) => startScreenActions.push(actions), showMessage: vi.fn(), hide: vi.fn() },
             storyView,
             { load: () => null, save: vi.fn() },
@@ -179,8 +182,8 @@ describe("StartGame", () => {
         };
         const savedStates: GameState[] = [];
         const renderOptions: StoryViewRenderOptions[] = [];
-        let combatActions: Parameters<NonNullable<StoryViewPort["renderCombat"]>>[2] | undefined;
-        const storyView: StoryViewPort = {
+        let combatActions: Parameters<NonNullable<StoryView["renderCombat"]>>[2] | undefined;
+        const storyView: Pick<StoryView, "render" | "renderCombat" | "showError"> = {
             render: vi.fn((_scene, options) => renderOptions.push(options)),
             renderCombat: vi.fn((_encounter, _combat, actions) => {
                 combatActions = actions;
@@ -188,7 +191,7 @@ describe("StartGame", () => {
             showError: vi.fn(),
         };
         const startActions: StartScreenActions[] = [];
-        const game = new StartGame(
+        const game = new GameController(
             { show: (actions) => startActions.push(actions), showMessage: vi.fn(), hide: vi.fn() },
             storyView,
             { load: () => null, save: (state) => savedStates.push(state) },

@@ -1,22 +1,21 @@
-import type { QteViewPort, StoryViewPort, StoryViewRenderOptions, TextRenderRequest, TextRendererPort } from "../../interfaces";
-import type { QteSequenceResult, StoryScene } from "../../types";
-import { StoryContentView } from "./storyContentView";
-import type { SidebarView } from "../sidebar/sidebarView";
-import type { ActiveCombat, CombatEncounterDefinition } from "../../types";
-import type { CombatViewActions } from "../../interfaces";
-import { CombatView } from "../combat/combatView";
+import type { BarQteView } from "../qte/build";
+import type { StoryTextRenderer } from "../text/renderer";
+import type { QteSequenceResult, StoryScene, StoryViewRenderOptions, TextRenderRequest, ActiveCombat, CombatEncounterDefinition, CombatViewActions } from "../shared/types";
+import { StoryContentView } from "./build/content";
+import type { SidebarView } from "../game/build/sidebar";
+import { CombatView } from "../combat/build";
 
-export class StoryView implements StoryViewPort {
+export class StoryView {
     private readonly root: HTMLElement;
-    private readonly textRenderer: TextRendererPort;
-    private readonly qteView: QteViewPort;
+    private readonly textRenderer: Pick<StoryTextRenderer, "render" | "skip">;
+    private readonly qteView: Pick<BarQteView, "play">;
     private readonly contentView: StoryContentView;
     private readonly combatView: CombatView;
     private readonly sidebar: SidebarView | undefined;
     private currentTextElements: HTMLElement[] = [];
     private currentSceneController: AbortController | null = null;
 
-    constructor(root: HTMLElement, textRenderer: TextRendererPort, qteView: QteViewPort, sidebar?: SidebarView) {
+    constructor(root: HTMLElement, textRenderer: Pick<StoryTextRenderer, "render" | "skip">, qteView: Pick<BarQteView, "play">, sidebar?: SidebarView) {
         this.root = root;
         this.textRenderer = textRenderer;
         this.qteView = qteView;

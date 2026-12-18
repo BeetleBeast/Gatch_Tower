@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EffectEngine } from "../src/domain/effects/effectEngine";
+import { EffectEngine } from "../../scripts/story/effects";
 
 describe("EffectEngine", () => {
     it("stacks effects and modifies the effective status until they expire", () => {

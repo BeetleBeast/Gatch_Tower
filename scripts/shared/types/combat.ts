@@ -77,3 +77,18 @@ export interface ActiveCombat {
     actionsSinceTerrainMove: number;
     result?: CombatResult;
 }
+
+export interface CombatViewActions {
+    onMove: (unitId: string, destination: GridPosition) => void;
+    onAttack: (unitId: string, targetId: string) => void;
+    onInteract: (unitId: string, position: GridPosition) => void;
+    onEndTurn: () => void;
+    onRetreat: () => void;
+}
+
+export type CombatActionMode = "move" | "attack" | "interact";
+
+export interface SeededRandom {
+    seed: number;
+    next: () => number;
+}

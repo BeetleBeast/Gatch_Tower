@@ -1,6 +1,6 @@
-import type { SceneId, StoryScene } from "../types/index";
-import { floor00Scenes } from "./chapters/floor-00/scenes";
-import { floor01Scenes } from "./chapters/floor-01/scenes";
+import type { SceneId, StoryScene } from "../shared/types";
+import { floor00Scenes } from "./floors/floor-00";
+import { floor01Scenes } from "./floors/floor-01";
 
 export const storyScenes: Readonly<Record<SceneId, StoryScene>> = {
     ...floor00Scenes,

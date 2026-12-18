@@ -1,3 +1,4 @@
+import type { SeededRandom } from "../shared/types";
 import type {
     ActiveCombat,
     CombatCell,
@@ -7,7 +8,7 @@ import type {
     CombatSide,
     CombatUnit,
     GridPosition,
-} from "../../types";
+} from "../shared/types";
 
 const PLAYER_ID = "player";
 const MAX_GRID_SIZE = 8;
@@ -407,11 +408,6 @@ function copyCombat(combat: ActiveCombat): ActiveCombat {
 
 function validPositiveNumber(value: number): boolean {
     return Number.isFinite(value) && value > 0;
-}
-
-interface SeededRandom {
-    seed: number;
-    next: () => number;
 }
 
 function createRandom(seed: number): SeededRandom {

@@ -1,20 +1,44 @@
-export type { GameState } from "./gameState";
-export type { QteConfig, QteHitResult, QteResultType, QteSequenceResult } from "./qte";
-export type { ActiveEffect, ActiveEffectKind, ChapterId, SceneDestination, SceneId, SceneNumber, StoryChoice, StoryCondition, StoryEffect, StoryScene } from "./story";
+export type { GameState, StartScreenActions } from "./game";
+export type { QteConfig, QteHitResult, QteResultType, QteRoundRunner, QteSequenceResult } from "./qte";
 export type {
+    ActiveEffect,
+    ActiveEffectKind,
+    ChapterId,
+    SceneDestination,
+    SceneId,
+    SceneNumber,
+    SidebarRenderOptions,
+    StoryChoice,
+    StoryChoiceList,
+    StoryCondition,
+    StoryContent,
+    StoryEffect,
+    StoryEventContent,
+    StoryScene,
+    StoryViewRenderOptions,
+} from "./story";
+export type {
+    ActiveAnimation,
+    ActiveTextEffect,
+    RenderSession,
     TextAnimationRequest,
     TextAnimationTiming,
     TextColoringOptions,
+    TextEffect,
     TextEffectName,
-    TextPreferences,
+    TextMatch,
     TextPosition,
+    TextPreferences,
     TextRenderOptions,
     TextRenderOptionsInput,
+    TextRenderRequest,
     TextTiming,
 } from "./text";
-export type { Event, SceneLocations, StoryLocationDetails } from "./Events";
+export type { Event, SceneLocations, StoryLocationDetails } from "./events";
+export type { Race, Gender, Profession, PlayerAttribute, PlayerAttributes, PlayerConfig } from "./player";
 export type {
     ActiveCombat,
+    CombatActionMode,
     CombatCell,
     CombatEncounterDefinition,
     CombatOutcomeDefinition,
@@ -23,5 +47,7 @@ export type {
     CombatSide,
     CombatUnit,
     CombatUnitDefinition,
+    CombatViewActions,
     GridPosition,
+    SeededRandom,
 } from "./combat";

@@ -1,6 +1,6 @@
 import type { ActiveEffect, SceneId } from "./story";
 import type { QteSequenceResult } from "./qte";
-import type { Event } from "./Events";
+import type { Event } from "./events";
 import type { ActiveCombat } from "./combat";
 
 export interface GameState {
@@ -18,4 +18,9 @@ export interface GameState {
     qteResults: Record<SceneId, QteSequenceResult>;
     activeCombat: ActiveCombat | null;
     combatMessage?: string;
+}
+
+export interface StartScreenActions {
+    onContinue: () => void;
+    onNewGame: () => void;
 }

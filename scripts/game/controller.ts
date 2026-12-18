@@ -1,34 +1,29 @@
-import type {
-    GameStateFactory,
-    SaveRepository,
-    StartScreenActions,
-    StartScreenPort,
-    StoryEnginePort,
-    StoryViewPort,
-    RandomEncounterPort,
-} from "../interfaces";
-import type { Event, GameState, QteSequenceResult, SceneId, StoryScene } from "../types";
-import type { CombatEncounterDefinition, CombatResult } from "../types";
-import { CombatEngine } from "../domain/combat/combatEngine";
-import type { CombatViewActions } from "../interfaces";
+import type { StartScreen } from "./build/startScreen";
+import type { NewGameFactory } from "./newGame";
+import type { StoryView } from "../story/build";
+import type { StoryEngine } from "../story/engine";
+import type { RandomEncounters } from "../story/encounters";
+import type { SaveStorage } from "../shared/db/Storage";
+import type { Event, GameState, QteSequenceResult, SceneId, StoryScene, CombatEncounterDefinition, CombatResult, CombatViewActions, StartScreenActions } from "../shared/types";
+import { CombatEngine } from "../combat/engine";
 
-export class StartGame {
-    private readonly startScreen: StartScreenPort;
-    private readonly storyView: StoryViewPort;
-    private readonly saveRepository: SaveRepository;
-    private readonly newGameFactory: GameStateFactory;
-    private readonly storyEngine: StoryEnginePort;
-    private readonly randomEncounters: RandomEncounterPort;
+export class GameController {
+    private readonly startScreen: Pick<StartScreen, "show" | "showMessage" | "hide">;
+    private readonly storyView: Pick<StoryView, "render" | "renderCombat" | "showError">;
+    private readonly saveRepository: Pick<SaveStorage, "load" | "save">;
+    private readonly newGameFactory: Pick<NewGameFactory, "create">;
+    private readonly storyEngine: StoryEngine;
+    private readonly randomEncounters: Pick<RandomEncounters, "tryRandomEncounter">;
     private readonly combatEngine = new CombatEngine();
     private readonly combatEncounters: Readonly<Record<string, CombatEncounterDefinition>>;
 
     constructor(
-        startScreen: StartScreenPort,
-        storyView: StoryViewPort,
-        saveRepository: SaveRepository,
-        newGameFactory: GameStateFactory,
-        storyEngine: StoryEnginePort,
-        randomEncounters: RandomEncounterPort,
+        startScreen: Pick<StartScreen, "show" | "showMessage" | "hide">,
+        storyView: Pick<StoryView, "render" | "renderCombat" | "showError">,
+        saveRepository: Pick<SaveStorage, "load" | "save">,
+        newGameFactory: Pick<NewGameFactory, "create">,
+        storyEngine: StoryEngine,
+        randomEncounters: Pick<RandomEncounters, "tryRandomEncounter">,
         combatEncounters: Readonly<Record<string, CombatEncounterDefinition>> = {},
     ) {
         this.startScreen = startScreen;
@@ -155,7 +150,6 @@ export class StartGame {
         if (!state.activeCombat) return;
         const encounter = this.combatEncounters[state.activeCombat.encounterId];
         if (!encounter) throw new Error(`Active combat references unknown encounter "${state.activeCombat.encounterId}".`);
-        if (!this.storyView.renderCombat) throw new Error("The story view does not support rendering combat.");
         const actions: CombatViewActions = {
             onMove: (unitId, destination) => this.applyCombatAction(state, (combat) => this.combatEngine.move(combat, unitId, destination)),
             onAttack: (unitId, targetId) => this.applyCombatAction(state, (combat) => this.combatEngine.attack(combat, unitId, targetId)),
@@ -206,7 +200,7 @@ export class StartGame {
         return updatedState;
     }
 
-    private reportError(message: string, error: unknown, target: StartScreenPort | StoryViewPort): void {
+    private reportError(message: string, error: unknown, target: Pick<StartScreen, "showMessage"> | Pick<StoryView, "showError">): void {
         console.error(message, error);
 
         if ("showMessage" in target) target.showMessage(`${message} Check the console for details.`);

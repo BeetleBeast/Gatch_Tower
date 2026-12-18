@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { StoryEngine } from "../src/domain/story/storyEngine";
-import { CombatEngine } from "../src/domain/combat/combatEngine";
-import { storyScenes } from "../src/content/scenes";
-import { ALL_EVENTS } from "../src/content/Events";
-import type { Event, GameState, SceneId, StoryScene } from "../src/types/index";
+import { StoryEngine } from "../../scripts/story/engine";
+import { CombatEngine } from "../../scripts/combat/engine";
+import { storyScenes } from "../../scripts/chapters/scenes";
+import { ALL_EVENTS } from "../../scripts/chapters/events";
+import type { Event, GameState, SceneId, StoryScene } from "../../scripts/shared/types";
 
 const scenes: Readonly<Record<SceneId, StoryScene>> = {
     "0_0": {

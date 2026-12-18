@@ -1,6 +1,4 @@
-import type { AnimationClockPort } from "../../interfaces/index";
-
-export class AnimationClock implements AnimationClockPort {
+export class AnimationClock {
     public now(): number {
         return window.performance.now();
     }

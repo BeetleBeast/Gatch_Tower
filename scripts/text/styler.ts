@@ -1,10 +1,4 @@
-import type { TextColoringOptions } from "../../types/index";
-
-interface TextMatch {
-    text: string;
-    start: number;
-    colorIndex: number;
-}
+import type { TextMatch, TextColoringOptions } from "../shared/types";
 
 export class TextStyler {
     public apply(target: HTMLElement, coloring: TextColoringOptions): void {
@@ -23,18 +17,12 @@ export class TextStyler {
         });
     }
 
-    private applyWholeTextColor(
-        target: HTMLElement,
-        coloring: Extract<TextColoringOptions, { OnlySnippet: false }>,
-    ): void {
+    private applyWholeTextColor(target: HTMLElement, coloring: Extract<TextColoringOptions, { OnlySnippet: false }>): void {
         target.style.color = coloring.Color ?? target.style.color;
         target.style.backgroundColor = coloring.Background ?? "";
     }
 
-    private applySnippetColors(
-        target: HTMLElement,
-        coloring: Extract<TextColoringOptions, { OnlySnippet: true }>,
-    ): void {
+    private applySnippetColors(target: HTMLElement, coloring: Extract<TextColoringOptions, { OnlySnippet: true }>): void {
         const text = target.textContent ?? "";
         const matches = this.findMatches(text, coloring.snippet);
         if (matches.length === 0) return;
@@ -53,11 +41,7 @@ export class TextStyler {
             .sort((left, right) => left.start - right.start);
     }
 
-    private createHighlightedContent(
-        text: string,
-        matches: TextMatch[],
-        coloring: Extract<TextColoringOptions, { OnlySnippet: true }>,
-    ): DocumentFragment {
+    private createHighlightedContent(text: string, matches: TextMatch[], coloring: Extract<TextColoringOptions, { OnlySnippet: true }>): DocumentFragment {
         const fragment = document.createDocumentFragment();
         let currentPosition = 0;
 
@@ -73,10 +57,7 @@ export class TextStyler {
         return fragment;
     }
 
-    private createHighlight(
-        match: TextMatch,
-        coloring: Extract<TextColoringOptions, { OnlySnippet: true }>,
-    ): HTMLSpanElement {
+    private createHighlight(match: TextMatch, coloring: Extract<TextColoringOptions, { OnlySnippet: true }>): HTMLSpanElement {
         const highlight = document.createElement("span");
         highlight.dataset.textStyle = "true";
         highlight.textContent = match.text;

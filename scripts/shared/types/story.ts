@@ -1,5 +1,6 @@
-import type { TextPosition, TextRenderOptionsInput } from "./text";
-import type { QteConfig } from "./qte";
+import type { Event } from "./events";
+import type { QteSequenceResult, QteConfig } from "./qte";
+import type { TextPosition, TextRenderOptionsInput, TextRenderRequest } from "./text";
 
 export type ChapterId = number;
 export type SceneNumber = number;
@@ -65,3 +66,47 @@ export type StoryCondition =
     | { type: "statusAtLeast"; status: string; amount: number }
     | { type: "statusBelow"; status: string; amount: number }
     | { type: "allOf"; conditions: StoryCondition[] };
+
+/** Everything the story screen needs to draw one scene. */
+export interface StoryViewRenderOptions {
+    events: readonly Event[];
+    statuses: Readonly<Record<string, number>>;
+    manaUnlocked: boolean;
+    characterChoices: Readonly<Record<string, string>>;
+    discoveries: readonly string[];
+    activeEffects: Readonly<Record<string, ActiveEffect>>;
+    isDead: boolean;
+    combatMessage?: string;
+    onChoice: (choiceId: string) => void;
+    onEventChoice: (event: Event, choice: StoryChoice) => void;
+    onQteResult: (result: QteSequenceResult) => void;
+    onRestart: () => void;
+}
+
+export interface StoryChoiceList {
+    navigation: HTMLElement;
+    buttons: HTMLButtonElement[];
+}
+
+export interface StoryContent {
+    element: HTMLElement;
+    textRequests: TextRenderRequest[];
+    choiceButtons: HTMLButtonElement[];
+    qteContainer: HTMLElement | null;
+}
+
+export interface StoryEventContent {
+    element: HTMLElement;
+    textRequest: TextRenderRequest;
+    choiceButtons: HTMLButtonElement[];
+}
+
+export interface SidebarRenderOptions {
+    scene: StoryScene;
+    statuses: Readonly<Record<string, number>>;
+    manaUnlocked: boolean;
+    characterChoices: Readonly<Record<string, string>>;
+    effects: Readonly<Record<string, ActiveEffect>>;
+    discoveries: readonly string[];
+    isDead: boolean;
+}

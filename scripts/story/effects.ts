@@ -1,4 +1,4 @@
-import type { ActiveEffect, StoryEffect } from "../../types/index";
+import type { ActiveEffect, StoryEffect } from "../shared/types";
 
 export class EffectEngine {
     public applyChoiceEffects(currentEffects: Readonly<Record<string, ActiveEffect>>, storyEffects: readonly StoryEffect[]): Record<string, ActiveEffect> {

@@ -35,3 +35,5 @@ export interface QteContainerStyling {
         sizeDifference: string; // how much smaller the success zone is than the whole zone, e.g. "10px" or "5%"
     };
 }
+
+export type QteRoundRunner = (roundIndex: number, signal: AbortSignal) => Promise<QteHitResult>;

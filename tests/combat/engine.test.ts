@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CombatEngine } from "../src/domain/combat/combatEngine";
-import type { ActiveCombat, CombatEncounterDefinition } from "../src/types";
+import { CombatEngine } from "../../scripts/combat/engine";
+import type { ActiveCombat, CombatEncounterDefinition } from "../../scripts/shared/types";
 
 describe("CombatEngine", () => {
     it("recreates fixed-seed terrain and charges each grid move", () => {

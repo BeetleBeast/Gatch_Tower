@@ -1,22 +1,22 @@
-import { StartGame } from "./app/startGame";
-import { LocalSaveRepository } from "./infrastructure/persistence/localSaveRepository";
-import { StoryEngine } from "./domain/story/storyEngine";
-import { NewGameFactory } from "./domain/save/newGameFactory";
-import { storyScenes } from "./content/scenes";
-import { StartScreen } from "./ui/startScreen/startScreen";
-import { StoryView } from "./ui/story/storyView";
-import { StoryTextRenderer } from "./ui/textRenderer/storyTextRenderer";
-import { AnimationClock } from "./infrastructure/browser/animationClock";
-import { FadeEffect } from "./ui/textRenderer/effects/fadeEffect";
-import { TypewriterEffect } from "./ui/textRenderer/effects/typewriterEffect";
-import { ScrambleEffect } from "./ui/textRenderer/effects/scrambleEffect";
-import { TextAnimator } from "./ui/textRenderer/textAnimator";
-import { QteSequence } from "./domain/qte/qteSequence";
-import { BarQteView } from "./ui/qte/barQteView";
-import { RandomEncounters } from "./domain/encounters/randomEncounters";
-import { SidebarView } from "./ui/sidebar/sidebarView";
-import { ALL_EVENTS } from "./content/Events";
-import { COMBAT_ENCOUNTERS } from "./content/combatEncounters";
+import { GameController } from "./controller";
+import { SaveStorage } from "../shared/db/Storage";
+import { StoryEngine } from "../story/engine";
+import { NewGameFactory } from "./newGame";
+import { storyScenes } from "../chapters/scenes";
+import { StartScreen } from "./build/startScreen";
+import { StoryView } from "../story/build";
+import { StoryTextRenderer } from "../text/renderer";
+import { AnimationClock } from "../shared/utils/AnimationClock";
+import { FadeEffect } from "../text/effects/fadeEffect";
+import { TypewriterEffect } from "../text/effects/typewriterEffect";
+import { ScrambleEffect } from "../text/effects/scrambleEffect";
+import { TextAnimator } from "../text/animator";
+import { QteSequence } from "../qte/sequence";
+import { BarQteView } from "../qte/build";
+import { RandomEncounters } from "../story/encounters";
+import { SidebarView } from "./build/sidebar";
+import { ALL_EVENTS } from "../chapters/events";
+import { COMBAT_ENCOUNTERS } from "../chapters/fights";
 
 function bootstrap(): void {
     const appRoot = document.querySelector<HTMLElement>(".app");
@@ -33,10 +33,10 @@ function bootstrap(): void {
     });
     const textRenderer = new StoryTextRenderer(textAnimator);
     const qteSequence = new QteSequence(animationClock);
-    const game = new StartGame(
+    const game = new GameController(
         new StartScreen(appRoot),
         new StoryView(appRoot, textRenderer, new BarQteView(qteSequence), sidebar),
-        new LocalSaveRepository(window.localStorage),
+        new SaveStorage(window.localStorage),
         new NewGameFactory("0_0"),
         new StoryEngine(storyScenes, ALL_EVENTS),
         new RandomEncounters(ALL_EVENTS),

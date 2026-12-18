@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TextAnimatorPort, TextRenderRequest } from "../src/interfaces/index";
-import { DEFAULT_TEXT_RENDER_OPTIONS } from "../src/constants/index";
-import { StoryTextRenderer } from "../src/ui/textRenderer/storyTextRenderer";
+import type { TextAnimator } from "../../scripts/text/animator";
+import type { TextRenderRequest } from "../../scripts/shared/types";
+import { DEFAULT_TEXT_RENDER_OPTIONS } from "../../scripts/shared/constants";
+import { StoryTextRenderer } from "../../scripts/text/renderer";
 
-function createAnimator(): TextAnimatorPort {
+function createAnimator(): Pick<TextAnimator, "animate" | "skip"> {
     return {
         animate: vi.fn(async (target: HTMLElement, text: string) => {
             target.textContent = text;
@@ -118,7 +119,7 @@ describe("StoryTextRenderer", () => {
 
     it("reveals remaining lines when the active line is skipped", async () => {
         let finishCurrent: (() => void) | undefined;
-        const animator: TextAnimatorPort = {
+        const animator: Pick<TextAnimator, "animate" | "skip"> = {
             animate: vi.fn((target: HTMLElement, text: string, request) => {
                 if (request.printImmediately) {
                     target.textContent = text;

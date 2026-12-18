@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ALL_EVENTS } from "../src/content/Events";
-import { RandomEncounters } from "../src/domain/encounters/randomEncounters";
-import type { Event } from "../src/types/Events";
+import { ALL_EVENTS } from "../../scripts/chapters/events";
+import { RandomEncounters } from "../../scripts/story/encounters";
+import type { Event } from "../../scripts/shared/types/events";
 
 describe("RandomEncounters", () => {
     it("selects only events allowed at the current scene", () => {

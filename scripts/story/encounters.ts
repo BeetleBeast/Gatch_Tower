@@ -1,6 +1,5 @@
-import { ALL_EVENTS } from "../../content/Events";
-import type { SceneId, SceneLocations, StoryLocationDetails } from "../../types";
-import type { Event } from "../../types";
+import { ALL_EVENTS } from "../chapters/events";
+import type { SceneId, SceneLocations, StoryLocationDetails, Event } from "../shared/types";
 
 export class RandomEncounters {
     private readonly events: readonly Event[];

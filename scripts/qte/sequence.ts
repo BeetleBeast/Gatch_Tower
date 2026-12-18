@@ -1,12 +1,10 @@
-import type { AnimationClockPort } from "../../interfaces/index";
-import type { QteConfig, QteHitResult, QteSequenceResult } from "../../types/index";
-
-export type QteRoundRunner = (roundIndex: number, signal: AbortSignal) => Promise<QteHitResult>;
+import type { AnimationClock } from "../shared/utils/AnimationClock";
+import type { QteConfig, QteHitResult, QteRoundRunner, QteSequenceResult } from "../shared/types";
 
 export class QteSequence {
-    private readonly clock: AnimationClockPort;
+    private readonly clock: Pick<AnimationClock, "now" | "wait">;
 
-    constructor(clock: AnimationClockPort) {
+    constructor(clock: Pick<AnimationClock, "now" | "wait">) {
         this.clock = clock;
     }
 

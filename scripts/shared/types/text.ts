@@ -53,3 +53,42 @@ export type TextColoringOptions =
     | (TextColoringBase & {
         OnlySnippet: false;
     });
+
+/**
+ * Input to the TypeScript replacement for the legacy `typeText()` function.
+ * Text position and the resolved target element are explicit instead of being
+ * hidden in a selector and a `sceneTexts` object.
+ */
+export interface TextRenderRequest {
+    target: HTMLElement;
+    text: string | string[];
+    position: TextPosition;
+    options?: TextRenderOptionsInput;
+}
+
+export interface RenderSession {
+    elements: HTMLElement[];
+    skipped: boolean;
+    cancelled: boolean;
+}
+
+export interface ActiveAnimation {
+    controller: AbortController;
+    text: string;
+}
+
+export interface ActiveTextEffect {
+    effect: TextEffect;
+}
+
+/** Anything that can play one text animation and be skipped. */
+export interface TextEffect {
+    play(target: HTMLElement, text: string, timing: TextAnimationTiming): Promise<void>;
+    skip(target: HTMLElement): void;
+}
+
+export interface TextMatch {
+    text: string;
+    start: number;
+    colorIndex: number;
+}

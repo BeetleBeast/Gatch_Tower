@@ -1,11 +1,10 @@
-import type { TextAnimatorPort, TextEffectPort } from "../../interfaces/index";
-import type { TextAnimationRequest, TextEffectName } from "../../types/index";
+import type { ActiveTextEffect, TextAnimationRequest, TextEffect, TextEffectName } from "../shared/types";
 
-export class TextAnimator implements TextAnimatorPort {
-    private readonly effects: Readonly<Record<TextEffectName, TextEffectPort>>;
-    private readonly activeEffects = new Map<HTMLElement, ActiveEffect>();
+export class TextAnimator {
+    private readonly effects: Readonly<Record<TextEffectName, TextEffect>>;
+    private readonly activeEffects = new Map<HTMLElement, ActiveTextEffect>();
 
-    constructor(effects: Readonly<Record<TextEffectName, TextEffectPort>>) {
+    constructor(effects: Readonly<Record<TextEffectName, TextEffect>>) {
         this.effects = effects;
     }
 
@@ -31,8 +30,4 @@ export class TextAnimator implements TextAnimatorPort {
         this.activeEffects.get(target)?.effect.skip(target);
         this.activeEffects.delete(target);
     }
-}
-
-interface ActiveEffect {
-    effect: TextEffectPort;
 }

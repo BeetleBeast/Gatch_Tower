@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AnimationClockPort } from "../src/interfaces/index";
-import { FadeEffect } from "../src/ui/textRenderer/effects/fadeEffect";
+import type { AnimationClock } from "../../scripts/shared/utils/AnimationClock";
+import { FadeEffect } from "../../scripts/text/effects/fadeEffect";
 
 describe("FadeEffect", () => {
     it("clears animation styling when skipped", async () => {
-        const clock: AnimationClockPort = {
+        const clock: Pick<AnimationClock, "now" | "wait"> = {
             now: () => 0,
             wait: vi.fn((_milliseconds: number, signal?: AbortSignal) => new Promise<void>((resolve) => {
                 signal?.addEventListener("abort", () => resolve(), { once: true });

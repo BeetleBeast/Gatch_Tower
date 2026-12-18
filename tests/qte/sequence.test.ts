@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AnimationClockPort } from "../src/interfaces/index";
-import { QteSequence } from "../src/domain/qte/qteSequence";
-import type { QteConfig, QteHitResult } from "../src/types/index";
+import type { AnimationClock } from "../../scripts/shared/utils/AnimationClock";
+import { QteSequence } from "../../scripts/qte/sequence";
+import type { QteConfig, QteHitResult } from "../../scripts/shared/types";
 
 const config: QteConfig = {
     amount: 3,
@@ -12,7 +12,7 @@ const config: QteConfig = {
 
 describe("QteSequence", () => {
     it("counts down, runs rounds in order, and aggregates a partial result", async () => {
-        const clock: AnimationClockPort = {
+        const clock: Pick<AnimationClock, "now" | "wait"> = {
             now: vi.fn(() => 0),
             wait: vi.fn(async () => undefined),
         };

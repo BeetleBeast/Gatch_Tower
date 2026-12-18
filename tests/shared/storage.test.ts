@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { LocalSaveRepository } from "../src/infrastructure/persistence/localSaveRepository";
-import { DEFAULT_GAME_STATUSES } from "../src/constants/index";
-import type { GameState } from "../src/types/index";
-import { CombatEngine } from "../src/domain/combat/combatEngine";
-import { COMBAT_ENCOUNTERS } from "../src/content/combatEncounters";
+import { SaveStorage } from "../../scripts/shared/db/Storage";
+import { DEFAULT_GAME_STATUSES } from "../../scripts/shared/constants";
+import type { GameState } from "../../scripts/shared/types";
+import { CombatEngine } from "../../scripts/combat/engine";
+import { COMBAT_ENCOUNTERS } from "../../scripts/chapters/fights";
 
-describe("LocalSaveRepository", () => {
+describe("SaveStorage", () => {
     it("migrates existing version 1 saves with empty game-system state", () => {
         const storage = window.localStorage;
         storage.clear();
@@ -14,7 +14,7 @@ describe("LocalSaveRepository", () => {
             currentSceneId: "0_2",
             choicesMade: { "0_1": "continue" },
         }));
-        const repository = new LocalSaveRepository(storage);
+        const repository = new SaveStorage(storage);
 
         expect(repository.load()).toEqual({
             schemaVersion: 7,
@@ -40,7 +40,7 @@ describe("LocalSaveRepository", () => {
     it("persists the expanded game state for navigation, effects, and QTE results", () => {
         const storage = window.localStorage;
         storage.clear();
-        const repository = new LocalSaveRepository(storage);
+        const repository = new SaveStorage(storage);
         const state: GameState = {
             schemaVersion: 7,
             currentSceneId: "0_1",
@@ -74,7 +74,7 @@ describe("LocalSaveRepository", () => {
             statuses: { health: 100, mana: 0, comprehension: 0 },
         }));
 
-        const state = new LocalSaveRepository(storage).load();
+        const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
             schemaVersion: 7,
@@ -95,7 +95,7 @@ describe("LocalSaveRepository", () => {
             manaUnlocked: true,
         }));
 
-        const state = new LocalSaveRepository(storage).load();
+        const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
             schemaVersion: 7,
@@ -121,7 +121,7 @@ describe("LocalSaveRepository", () => {
             qteResults: {},
         }));
 
-        const state = new LocalSaveRepository(storage).load();
+        const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
             schemaVersion: 7,
@@ -144,7 +144,7 @@ describe("LocalSaveRepository", () => {
             choicesMade: {},
             sceneHistory: ["invalid"],
         }));
-        const repository = new LocalSaveRepository(storage);
+        const repository = new SaveStorage(storage);
 
         expect(() => repository.load()).toThrow(/does not match the current save format/u);
     });
@@ -167,7 +167,7 @@ describe("LocalSaveRepository", () => {
             },
         }));
 
-        const state = new LocalSaveRepository(storage).load();
+        const state = new SaveStorage(storage).load();
 
         expect(state?.statuses).toEqual({ ...DEFAULT_GAME_STATUSES, focus: 4 });
         expect(state?.qteResults).toEqual({

@@ -1,6 +1,6 @@
-import type { StartScreenActions, StartScreenPort } from "../../interfaces/index";
+import type { StartScreenActions } from "../../shared/types";
 
-export class StartScreen implements StartScreenPort {
+export class StartScreen {
     private readonly root: HTMLElement;
 
     constructor(root: HTMLElement) {

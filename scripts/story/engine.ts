@@ -1,10 +1,8 @@
-import type { StoryEnginePort } from "../../interfaces";
-import { EffectEngine } from "../effects/effectEngine";
-import { STATUS_LIMITS } from "../../constants/index";
-import type { CombatOutcomeDefinition, CombatResult, Event, GameState, SceneId, StoryChoice, StoryCondition, StoryScene } from "../../types/index";
-import type { SceneDestination } from "../../types/story";
+import { EffectEngine } from "./effects";
+import { STATUS_LIMITS } from "../shared/constants";
+import type { CombatOutcomeDefinition, CombatResult, Event, GameState, SceneDestination, SceneId, StoryChoice, StoryCondition, StoryScene } from "../shared/types";
 
-export class StoryEngine implements StoryEnginePort {
+export class StoryEngine {
     private readonly scenes: Readonly<Record<SceneId, StoryScene>>;
     private readonly effectEngine: EffectEngine;
     private readonly discoveryIds: ReadonlySet<string>;

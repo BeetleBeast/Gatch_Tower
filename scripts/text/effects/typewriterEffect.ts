@@ -1,5 +1,5 @@
 import { AbstractTextEffect } from "./abstractTextEffect";
-import type { TextAnimationTiming } from "../../../types/index";
+import type { TextAnimationTiming } from "../../shared/types";
 
 export class TypewriterEffect extends AbstractTextEffect {
 

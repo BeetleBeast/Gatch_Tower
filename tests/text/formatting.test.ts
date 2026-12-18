@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitTextLines } from "../src/ui/textRenderer/textFormatting";
+import { splitTextLines } from "../../scripts/text/formatting";
 
 describe("splitTextLines", () => {
     it("splits newline-delimited text into separately rendered lines", () => {

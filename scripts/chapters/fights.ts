@@ -1,4 +1,4 @@
-import type { CombatEncounterDefinition } from "../types";
+import type { CombatEncounterDefinition } from "../shared/types";
 
 export const COMBAT_ENCOUNTERS: Readonly<Record<string, CombatEncounterDefinition>> = {
     mossCrawler: {

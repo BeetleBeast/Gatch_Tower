@@ -1,5 +1,5 @@
 import { AbstractTextEffect } from "./abstractTextEffect";
-import type { TextAnimationTiming } from "../../../types/index";
+import type { TextAnimationTiming } from "../../shared/types";
 
 const FADE_DURATION_MS = 600;
 
@@ -11,12 +11,7 @@ export class FadeEffect extends AbstractTextEffect {
         target.style.animationDelay = "";
     }
 
-    protected async animate(
-        target: HTMLElement,
-        text: string,
-        timing: TextAnimationTiming,
-        signal: AbortSignal,
-    ): Promise<void> {
+    protected async animate(target: HTMLElement, text: string, timing: TextAnimationTiming, signal: AbortSignal): Promise<void> {
         target.textContent = text;
         target.style.opacity = "0";
         target.style.animationDelay = `${timing.totalRevealTime}ms`;

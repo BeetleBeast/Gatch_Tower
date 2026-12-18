@@ -1,20 +1,13 @@
-import type { TextRendererPort, TextRenderRequest } from "../../interfaces";
-import type { Event, StoryChoice, StoryScene } from "../../types";
-import { createStoryChoiceList } from "./storyChoiceList";
-import { StoryEventView } from "./storyEventView";
-
-export interface StoryContent {
-    element: HTMLElement;
-    textRequests: TextRenderRequest[];
-    choiceButtons: HTMLButtonElement[];
-    qteContainer: HTMLElement | null;
-}
+import type { StoryTextRenderer } from "../../text/renderer";
+import type { Event, StoryChoice, StoryContent, StoryScene, TextRenderRequest } from "../../shared/types";
+import { createStoryChoiceList } from "./choices";
+import { StoryEventView } from "./event";
 
 export class StoryContentView {
-    private readonly textRenderer: TextRendererPort;
+    private readonly textRenderer: Pick<StoryTextRenderer, "render" | "skip">;
     private readonly eventView: StoryEventView;
 
-    constructor(textRenderer: TextRendererPort) {
+    constructor(textRenderer: Pick<StoryTextRenderer, "render" | "skip">) {
         this.textRenderer = textRenderer;
         this.eventView = new StoryEventView(textRenderer);
     }

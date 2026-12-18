@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AnimationClockPort, TextEffectPort } from "../src/interfaces/index";
-import { TypewriterEffect } from "../src/ui/textRenderer/effects/typewriterEffect";
-import { TextAnimator } from "../src/ui/textRenderer/textAnimator";
-import type { TextAnimationRequest, TextEffectName } from "../src/types/index";
+import type { AnimationClock } from "../../scripts/shared/utils/AnimationClock";
+import type { TextEffect, TextAnimationRequest, TextEffectName } from "../../scripts/shared/types";
+import { TypewriterEffect } from "../../scripts/text/effects/typewriterEffect";
+import { TextAnimator } from "../../scripts/text/animator";
 
 const request: TextAnimationRequest = {
     effect: "typewriter",
@@ -10,7 +10,7 @@ const request: TextAnimationRequest = {
     printImmediately: false,
 };
 
-function createEffect(): TextEffectPort {
+function createEffect(): TextEffect {
     return {
         play: vi.fn(async (target: HTMLElement, text: string) => {
             target.textContent = text;
@@ -21,12 +21,12 @@ function createEffect(): TextEffectPort {
     };
 }
 
-function createAnimator(effect: TextEffectPort): TextAnimator {
+function createAnimator(effect: TextEffect): TextAnimator {
     const effects = {
         typewriter: effect,
         fade: createEffect(),
         scramble: createEffect(),
-    } satisfies Record<TextEffectName, TextEffectPort>;
+    } satisfies Record<TextEffectName, TextEffect>;
     return new TextAnimator(effects);
 }
 
@@ -54,7 +54,7 @@ describe("TextAnimator", () => {
     });
 
     it("forwards skip to the active effect", async () => {
-        const clock: AnimationClockPort = {
+        const clock: Pick<AnimationClock, "now" | "wait"> = {
             now: () => 0,
             wait: vi.fn((_milliseconds: number, signal?: AbortSignal) => new Promise<void>((resolve) => {
                 signal?.addEventListener("abort", () => resolve(), { once: true });

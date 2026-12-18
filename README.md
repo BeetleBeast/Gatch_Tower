@@ -4,17 +4,17 @@
 
 ## 🛠️ Running the TypeScript version
 
-Install dependencies with `npm install`, then run `npm run dev`. Vite opens the game at `http://127.0.0.1:5173/GachaTower.html` and serves TypeScript directly with hot reload.
+Install dependencies with `npm install`, then run `npm run dev`. Vite opens the game at `http://127.0.0.1:5173/pages/GachaTower.html` and serves TypeScript directly with hot reload.
 
 Run `npm run build` to type-check the TypeScript and create a production build in `dist/`.
 
 ### Random events
 
-Author random events in `src/content/Events.ts`. `StartGame.renderScene` calls `RandomEncounters.tryRandomEncounter(scene.id)` once when a scene is entered and passes the selected event(s) to `StoryView`.
+Author random events in `scripts/chapters/events.ts`. `GameController.renderScene` calls `RandomEncounters.tryRandomEncounter(scene.id)` once when a scene is entered and passes the selected event(s) to `StoryView`.
 
 `includeOriginalScene: true` displays the event together with the original scene, including both sets of text and choices. `includeOriginalScene: false` displays the event alone. If multiple events are selected and any excludes the original scene, the original scene is hidden. Event choices use the same navigation and choice-effect handling as story choices. A choice with destination `{ type: "None" }` dismisses that event and keeps the player on the current scene without rerolling the remaining selected events.
 
-The selection is not persisted, so reloading or re-entering the same scene can select a different event. The presentation is separated into `src/ui/storyView.ts` (render lifecycle and QTE), `src/ui/storyContentView.ts` (scene composition), `src/ui/storyEventView.ts` (event markup), and `src/ui/storyChoiceList.ts` (shared choice buttons).
+The selection is not persisted, so reloading or re-entering the same scene can select a different event. The presentation is separated into `scripts/story/build.ts` (render lifecycle and QTE), `scripts/story/build/content.ts` (scene composition), `scripts/story/build/event.ts` (event markup), and `scripts/story/build/choices.ts` (shared choice buttons). See `scripts/STRUCTURE.md` for where everything is.
 
 ### Story mechanics
 
@@ -28,7 +28,7 @@ The persistent sidebar displays current statuses, the legacy influence meters, c
 
 ### Grid combat prototype
 
-Story content starts a battle with a choice destination such as `{ type: "combat", encounterId: "mossCrawler" }`. Define encounters in `src/content/combatEncounters.ts`; each definition supplies map settings, units, and separate victory, retreat, and defeat outcomes. Outcomes can display a message, move to a scene, grant status rewards, reveal existing discoveries, or explicitly set `gameOver: true`.
+Story content starts a battle with a choice destination such as `{ type: "combat", encounterId: "mossCrawler" }`. Define encounters in `scripts/chapters/fights.ts`; each definition supplies map settings, units, and separate victory, retreat, and defeat outcomes. Outcomes can display a message, move to a scene, grant status rewards, reveal existing discoveries, or explicitly set `gameOver: true`.
 
 The current battlefield is a compact seeded grid (3–8 tiles per side). Use a fixed `seed` for a repeatable map or `randomizeSeed: true` to choose and save a seed when the battle begins. Units can move one tile in any of the eight directions, but cannot move diagonally between blocked tiles; basic attacks target an adjacent hostile. Movable walls can be pushed with Interact, hazards are pass-through and currently harmless, and moving terrain shifts after a configurable number of combat actions.
 

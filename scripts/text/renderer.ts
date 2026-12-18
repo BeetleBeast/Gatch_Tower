@@ -1,18 +1,8 @@
-import type {
-    TextAnimatorPort,
-    TextRenderRequest,
-    TextRendererPort,
-} from "../../interfaces/index";
-import { DEFAULT_TEXT_RENDER_OPTIONS } from "../../constants/index";
-import type { TextRenderOptions } from "../../types/index";
-import { splitTextLines } from "./textFormatting";
-import { TextStyler } from "./textStyler";
-
-interface RenderSession {
-    elements: HTMLElement[];
-    skipped: boolean;
-    cancelled: boolean;
-}
+import type { RenderSession, TextRenderOptions, TextRenderRequest } from "../shared/types";
+import type { TextAnimator } from "./animator";
+import { DEFAULT_TEXT_RENDER_OPTIONS } from "../shared/constants";
+import { splitTextLines } from "./formatting";
+import { TextStyler } from "./styler";
 
 /**
  * Coordinates rendering narrative and interface text into a supplied DOM element.
@@ -54,7 +44,7 @@ interface RenderSession {
  * The old `~` custom break marker is not supported. Use newline characters
  * (`\n`) in the text. Whitespace and newlines remain part of the text content.
  *
- * @see TextAnimatorPort
+ * @see TextAnimator
  * @see TextStyler
  * @see splitTextLines
  *
@@ -84,8 +74,8 @@ interface RenderSession {
  * });
  *
  */
-export class StoryTextRenderer implements TextRendererPort {
-    private readonly animator: TextAnimatorPort;
+export class StoryTextRenderer {
+    private readonly animator: Pick<TextAnimator, "animate" | "skip">;
     private readonly defaultOptions: TextRenderOptions;
     private readonly styler: TextStyler;
     private readonly sessions = new WeakMap<HTMLElement, RenderSession>();
@@ -98,7 +88,7 @@ export class StoryTextRenderer implements TextRendererPort {
      * @param styler Text color and snippet-highlighting implementation.
      */
     constructor(
-        animator: TextAnimatorPort,
+        animator: Pick<TextAnimator, "animate" | "skip">,
         defaultOptions: TextRenderOptions = DEFAULT_TEXT_RENDER_OPTIONS,
         styler: TextStyler = new TextStyler(),
     ) {
@@ -151,22 +141,14 @@ export class StoryTextRenderer implements TextRendererPort {
         };
     }
 
-    private createSession(
-        target: HTMLElement,
-        position: TextRenderRequest["position"],
-        options: TextRenderOptions,
-    ): RenderSession {
+    private createSession(target: HTMLElement, position: TextRenderRequest["position"], options: TextRenderOptions): RenderSession {
         this.prepareTarget(target, position, options);
         const session: RenderSession = { elements: [], skipped: false, cancelled: false };
         this.sessions.set(target, session);
         return session;
     }
 
-    private prepareTarget(
-        target: HTMLElement,
-        position: TextRenderRequest["position"],
-        options: TextRenderOptions,
-    ): void {
+    private prepareTarget(target: HTMLElement, position: TextRenderRequest["position"], options: TextRenderOptions): void {
         if (options.replace) target.replaceChildren();
         if (position === "default") delete target.dataset.position;
         else target.dataset.position = position;
@@ -174,11 +156,7 @@ export class StoryTextRenderer implements TextRendererPort {
         target.style.color = options.defaultColor;
     }
 
-    private async renderLines(
-        request: TextRenderRequest,
-        options: TextRenderOptions,
-        session: RenderSession,
-    ): Promise<void> {
+    private async renderLines(request: TextRenderRequest, options: TextRenderOptions, session: RenderSession): Promise<void> {
         const lines = splitTextLines(request.text, options.secondaryElement);
         for (const line of lines) {
             if (session.cancelled) return;
@@ -217,12 +195,7 @@ export class StoryTextRenderer implements TextRendererPort {
         return element;
     }
 
-    private appendRemainingLines(
-        target: HTMLElement,
-        lines: string[],
-        session: RenderSession,
-        options: TextRenderOptions,
-    ): void {
+    private appendRemainingLines(target: HTMLElement, lines: string[], session: RenderSession, options: TextRenderOptions): void {
         for (const line of lines.slice(session.elements.length)) {
             const element = this.createLineElement(options);
             element.textContent = line;

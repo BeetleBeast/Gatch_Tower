@@ -1,4 +1,4 @@
-import type { TextRenderOptions } from "../../types";
+import type { TextRenderOptions } from "../types";
 
 export const DEFAULT_TEXT_RENDER_OPTIONS: TextRenderOptions = {
     printImmediately: false,

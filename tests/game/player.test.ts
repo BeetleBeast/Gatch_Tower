@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Player } from "../src/domain/player/player";
+import { Player } from "../../scripts/game/player";
 
 describe("Player", () => {
     it("validates and tracks health without exceeding its maximum", () => {

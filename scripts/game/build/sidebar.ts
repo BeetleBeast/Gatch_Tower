@@ -1,16 +1,5 @@
-import type { ActiveEffect, StoryScene } from "../../types";
-import { DEFAULT_GAME_STATUSES, GAME_INFLUENCE_STATUSES } from "../../constants";
-import { STORY_CHOICE_COLORS } from "../story/storyChoiceList";
-
-export interface SidebarRenderOptions {
-    scene: StoryScene;
-    statuses: Readonly<Record<string, number>>;
-    manaUnlocked: boolean;
-    characterChoices: Readonly<Record<string, string>>;
-    effects: Readonly<Record<string, ActiveEffect>>;
-    discoveries: readonly string[];
-    isDead: boolean;
-}
+import type { SidebarRenderOptions, ActiveEffect, StoryScene } from "../../shared/types";
+import { DEFAULT_GAME_STATUSES, GAME_INFLUENCE_STATUSES, STORY_CHOICE_COLORS } from "../../shared/constants";
 
 export class SidebarView {
     private readonly root: HTMLElement;

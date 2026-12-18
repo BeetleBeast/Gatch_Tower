@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { storyScenes } from "../src/content/scenes";
-import { NewGameFactory } from "../src/domain/save/newGameFactory";
-import { StoryEngine } from "../src/domain/story/storyEngine";
+import { storyScenes } from "../../scripts/chapters/scenes";
+import { NewGameFactory } from "../../scripts/game/newGame";
+import { StoryEngine } from "../../scripts/story/engine";
 
 describe("migrated story content", () => {
     it("includes the supported opening scenes through the first feature boundary", () => {

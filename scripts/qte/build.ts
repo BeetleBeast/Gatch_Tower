@@ -1,6 +1,5 @@
-import type { QteSequence } from "../../domain/qte/qteSequence";
-import type { QteViewPort } from "../../interfaces/index";
-import type { QteConfig, QteHitResult, QteSequenceResult } from "../../types/index";
+import type { QteSequence } from "./sequence";
+import type { QteConfig, QteHitResult, QteSequenceResult } from "../shared/types";
 
 const BAR_WIDTH = 500;
 const MARKER_WIDTH = 10;
@@ -9,7 +8,7 @@ const PERFECT_END = 0.54;
 const SUCCESS_START = 0.40;
 const SUCCESS_END = 0.60;
 
-export class BarQteView implements QteViewPort {
+export class BarQteView {
     private readonly sequence: QteSequence;
 
     constructor(sequence: QteSequence) {

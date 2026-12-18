@@ -1,15 +1,10 @@
 import { AbstractTextEffect } from "./abstractTextEffect";
-import type { TextAnimationTiming } from "../../../types/index";
+import type { TextAnimationTiming } from "../../shared/types";
 
 const SCRAMBLE_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?";
 
 export class ScrambleEffect extends AbstractTextEffect {
-    protected async animate(
-        target: HTMLElement,
-        text: string,
-        timing: TextAnimationTiming,
-        signal: AbortSignal,
-    ): Promise<void> {
+    protected async animate(target: HTMLElement, text: string, timing: TextAnimationTiming, signal: AbortSignal): Promise<void> {
         const characters = Array.from(text);
         const cycleSpeed = Math.max(1, timing.cycleSpeed);
         const startTime = this.getClock().now();

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { StoryViewRenderOptions, TextRendererPort } from "../src/interfaces/index";
-import type { QteViewPort } from "../src/interfaces/index";
-import { StoryView } from "../src/ui/story/storyView";
-import { SidebarView } from "../src/ui/sidebar/sidebarView";
-import type { Event, StoryScene } from "../src/types/index";
-import { storyScenes } from "../src/content/scenes";
+import type { BarQteView } from "../../scripts/qte/build";
+import type { StoryTextRenderer } from "../../scripts/text/renderer";
+import type { StoryViewRenderOptions, Event, StoryScene } from "../../scripts/shared/types";
+import { StoryView } from "../../scripts/story/build";
+import { SidebarView } from "../../scripts/game/build/sidebar";
+import { storyScenes } from "../../scripts/chapters/scenes";
 
 describe("StoryView", () => {
     it("keeps the sidebar collapsed when its scene data is refreshed", () => {
@@ -40,11 +40,11 @@ describe("StoryView", () => {
     });
 
     it("forwards scene-specific animation options to the text renderer", () => {
-        const textRenderer: TextRendererPort = {
+        const textRenderer: Pick<StoryTextRenderer, "render" | "skip"> = {
             render: vi.fn(async () => undefined),
             skip: vi.fn(),
         };
-        const qteView: QteViewPort = { play: vi.fn(async () => createQteResult()) };
+        const qteView: Pick<BarQteView, "play"> = { play: vi.fn(async () => createQteResult()) };
         const root = document.createElement("main");
         const view = new StoryView(root, textRenderer, qteView);
         const scene: StoryScene = {
@@ -70,11 +70,11 @@ describe("StoryView", () => {
     });
 
     it("colors choice buttons for known color ids and leaves navigation buttons unchanged", () => {
-        const textRenderer: TextRendererPort = {
+        const textRenderer: Pick<StoryTextRenderer, "render" | "skip"> = {
             render: vi.fn(async () => undefined),
             skip: vi.fn(),
         };
-        const qteView: QteViewPort = { play: vi.fn(async () => createQteResult()) };
+        const qteView: Pick<BarQteView, "play"> = { play: vi.fn(async () => createQteResult()) };
         const root = document.createElement("main");
         const view = new StoryView(root, textRenderer, qteView);
         const scene: StoryScene = {
@@ -102,11 +102,11 @@ describe("StoryView", () => {
     });
 
     it("shows an authored notice when the next story content has not been migrated", () => {
-        const textRenderer: TextRendererPort = {
+        const textRenderer: Pick<StoryTextRenderer, "render" | "skip"> = {
             render: vi.fn(async () => undefined),
             skip: vi.fn(),
         };
-        const qteView: QteViewPort = { play: vi.fn(async () => createQteResult()) };
+        const qteView: Pick<BarQteView, "play"> = { play: vi.fn(async () => createQteResult()) };
         const root = document.createElement("main");
         const view = new StoryView(root, textRenderer, qteView);
         const scene: StoryScene = {
@@ -124,12 +124,12 @@ describe("StoryView", () => {
     });
 
     it("locks choices until the QTE completes, then reports its result", async () => {
-        const textRenderer: TextRendererPort = {
+        const textRenderer: Pick<StoryTextRenderer, "render" | "skip"> = {
             render: vi.fn(async () => undefined),
             skip: vi.fn(),
         };
         const result = createQteResult();
-        const qteView: QteViewPort = { play: vi.fn(async () => result) };
+        const qteView: Pick<BarQteView, "play"> = { play: vi.fn(async () => result) };
         const root = document.createElement("main");
         const view = new StoryView(root, textRenderer, qteView);
         const onQteResult = vi.fn();
@@ -153,11 +153,11 @@ describe("StoryView", () => {
     });
 
     it("displays status, effects, and discoveries in the persistent sidebar", () => {
-        const textRenderer: TextRendererPort = {
+        const textRenderer: Pick<StoryTextRenderer, "render" | "skip"> = {
             render: vi.fn(async () => undefined),
             skip: vi.fn(),
         };
-        const qteView: QteViewPort = { play: vi.fn(async () => createQteResult()) };
+        const qteView: Pick<BarQteView, "play"> = { play: vi.fn(async () => createQteResult()) };
         const root = document.createElement("main");
         const sidebarRoot = document.createElement("aside");
         const scene: StoryScene = {
@@ -281,11 +281,11 @@ describe("StoryView", () => {
     });
 
     it("shows discovered text and current resources, and offers restart after death", () => {
-        const textRenderer: TextRendererPort = {
+        const textRenderer: Pick<StoryTextRenderer, "render" | "skip"> = {
             render: vi.fn(async () => undefined),
             skip: vi.fn(),
         };
-        const qteView: QteViewPort = { play: vi.fn(async () => createQteResult()) };
+        const qteView: Pick<BarQteView, "play"> = { play: vi.fn(async () => createQteResult()) };
         const root = document.createElement("main");
         const sidebarRoot = document.createElement("aside");
         const sidebar = new SidebarView(sidebarRoot, []);
@@ -316,11 +316,11 @@ describe("StoryView", () => {
     });
 
     it("shows a random event with the story and routes its own choice", () => {
-        const textRenderer: TextRendererPort = {
+        const textRenderer: Pick<StoryTextRenderer, "render" | "skip"> = {
             render: vi.fn(async () => undefined),
             skip: vi.fn(),
         };
-        const qteView: QteViewPort = { play: vi.fn(async () => createQteResult()) };
+        const qteView: Pick<BarQteView, "play"> = { play: vi.fn(async () => createQteResult()) };
         const root = document.createElement("main");
         const view = new StoryView(root, textRenderer, qteView);
         const event = createEvent(true);
@@ -348,11 +348,11 @@ describe("StoryView", () => {
     });
 
     it("renders only the random event when it excludes the original scene", () => {
-        const textRenderer: TextRendererPort = {
+        const textRenderer: Pick<StoryTextRenderer, "render" | "skip"> = {
             render: vi.fn(async () => undefined),
             skip: vi.fn(),
         };
-        const qteView: QteViewPort = { play: vi.fn(async () => createQteResult()) };
+        const qteView: Pick<BarQteView, "play"> = { play: vi.fn(async () => createQteResult()) };
         const root = document.createElement("main");
         const view = new StoryView(root, textRenderer, qteView);
         const event = createEvent(false);

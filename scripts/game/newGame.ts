@@ -1,8 +1,7 @@
-import type { GameState, SceneId } from "../../types";
-import { DEFAULT_GAME_STATUSES } from "../../constants";
-import type { GameStateFactory } from "../../interfaces";
+import type { GameState, SceneId } from "../shared/types";
+import { DEFAULT_GAME_STATUSES } from "../shared/constants";
 
-export class NewGameFactory implements GameStateFactory {
+export class NewGameFactory {
     private readonly initialSceneId: SceneId;
 
     constructor(initialSceneId: SceneId) {

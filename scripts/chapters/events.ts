@@ -1,4 +1,4 @@
-import type { Event } from "../types";
+import type { Event } from "../shared/types";
 
 export const ALL_EVENTS: Event[] = [
     {
