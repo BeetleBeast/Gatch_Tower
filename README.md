@@ -1,4 +1,4 @@
-# 📘 Gatsha Tower — Game Design Overview & Development Notes
+# 📘 Gatcha Tower — Game Design Overview & Development Notes
 
 ---
 
@@ -130,7 +130,7 @@ The protagonist and temporary allies share the visible team action counter. A mo
 
 ## 🧪 Testing & Polish
 
-- Playtest frequently.
+- Play-test frequently.
 - Iterate based on player feedback.
 - Balance difficulty with progression to avoid frustration.
 

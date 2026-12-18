@@ -4,7 +4,7 @@ import type { TextPosition, TextRenderOptionsInput, TextRenderRequest } from "./
 
 export type ChapterId = number;
 export type SceneNumber = number;
-export type SceneId = `${ChapterId}_${SceneNumber}`;
+export type SceneId = `${ChapterId}_${SceneNumber}` | `death_${SceneNumber}`;
 
 export interface StoryChoice {
     id: string;

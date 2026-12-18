@@ -169,7 +169,7 @@ function migrateLegacyQteResults(
 }
 
 function isSceneId(value: unknown): value is SceneId {
-    return typeof value === "string" && /^\d+_\d+$/u.test(value);
+    return typeof value === "string" && /^(\d+|death)_\d+$/u.test(value);
 }
 
 function isStringRecord(value: unknown): value is Record<string, string> {

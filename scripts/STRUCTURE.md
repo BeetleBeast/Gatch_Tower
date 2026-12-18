@@ -6,8 +6,9 @@ The TypeScript game, sorted by part of the game. The JavaScript files in the pro
 
 | I want to | Go to |
 | --- | --- |
-| Write or change a scene | `scripts/chapters/floor-00.ts`, `floor-01.ts` |
-| Add a floor | a new `scripts/chapters/floor-XX.ts`, then list it in `chapters/scenes.ts` |
+| Write or change a scene | `scripts/chapters/floors/floor-00.ts`, `floor-01.ts`, `floor-02.ts` |
+| Change the death screen | `scripts/chapters/death.ts` |
+| Add a floor | a new `scripts/chapters/floors/floor-XX.ts`, then list it in `chapters/scenes.ts` |
 | Add a random event | `scripts/chapters/events.ts` |
 | Add a fight | `scripts/chapters/fights.ts` |
 | Change what a choice does | `scripts/story/engine.ts` |

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NewGameFactory } from "../../scripts/game/newGame";
 import { SaveStorage } from "../../scripts/shared/db/Storage";
 import { DEFAULT_GAME_STATUSES } from "../../scripts/shared/constants";
 import type { GameState } from "../../scripts/shared/types";
@@ -173,5 +174,20 @@ describe("SaveStorage", () => {
         expect(state?.qteResults).toEqual({
             "1_3": { result: "success", score: 3, perfectCount: 1, successCount: 1, failCount: 0 },
         });
+    });
+
+    it("loads a save that was made on the death screen", () => {
+        const storage = window.localStorage;
+        storage.clear();
+        const repository = new SaveStorage(storage);
+        const dead: GameState = {
+            ...new NewGameFactory("death_0").create(),
+            statuses: { ...DEFAULT_GAME_STATUSES, health: 0 },
+            isDead: true,
+        };
+
+        repository.save(dead);
+
+        expect(repository.load()?.currentSceneId).toBe("death_0");
     });
 });
