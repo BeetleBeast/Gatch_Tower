@@ -1,6 +1,6 @@
 import type { BarQteView } from "../qte/build";
 import type { StoryTextRenderer } from "../text/renderer";
-import type { QteSequenceResult, StoryScene, StoryViewRenderOptions, TextRenderRequest, ActiveCombat, CombatEncounterDefinition, CombatViewActions } from "../shared/types";
+import type { QteSequenceResult, StoryScene, StoryViewRenderOptions, TextRenderRequest, ActiveCombat, CombatEncounterDefinition, CombatEvent, CombatViewActions } from "../shared/types";
 import { StoryContentView } from "./build/content";
 import type { SidebarView } from "../game/build/sidebar";
 import { CombatView } from "../combat/build";
@@ -55,12 +55,17 @@ export class StoryView {
 
     }
 
-    public renderCombat(encounter: CombatEncounterDefinition, combat: ActiveCombat, actions: CombatViewActions): void {
+    /** Draws the combat and replays `events`. `onPlaybackDone` runs once the replay ends or is skipped. */
+    public renderCombat(
+        encounter: CombatEncounterDefinition, combat: ActiveCombat, actions: CombatViewActions, events: CombatEvent[],
+        onPlaybackDone?: () => void,
+    ): void {
         this.cancelCurrentScene();
-        this.combatView.render(encounter, combat, actions);
+        this.combatView.render(encounter, combat, actions, events, onPlaybackDone);
     }
 
     private cancelCurrentScene(): void {
+        this.combatView.cancel();
         this.currentSceneController?.abort();
         this.currentSceneController = null;
         this.currentTextElements.forEach((element) => this.textRenderer.skip(element));

@@ -10,7 +10,7 @@ export class NewGameFactory {
 
     public create(): GameState {
         return {
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: this.initialSceneId,
             sceneHistory: [],
             choicesMade: {},

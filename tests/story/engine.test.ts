@@ -3,7 +3,7 @@ import { StoryEngine } from "../../scripts/story/engine";
 import { CombatEngine } from "../../scripts/combat/engine";
 import { storyScenes } from "../../scripts/chapters/scenes";
 import { ALL_EVENTS } from "../../scripts/chapters/events";
-import type { Event, GameState, SceneId, StoryScene } from "../../scripts/shared/types";
+import type { CombatEncounterDefinition, Event, GameState, SceneId, StoryScene } from "../../scripts/shared/types";
 
 const scenes: Readonly<Record<SceneId, StoryScene>> = {
     "0_0": {
@@ -73,7 +73,7 @@ const scenes: Readonly<Record<SceneId, StoryScene>> = {
 
 function createState(currentSceneId: SceneId = "0_0"): GameState {
     return {
-        schemaVersion: 8,
+        schemaVersion: 9,
         currentSceneId,
         sceneHistory: [],
         choicesMade: {},
@@ -230,13 +230,13 @@ describe("StoryEngine", () => {
 
     it("lets a defeat outcome choose a nonfatal story consequence", () => {
         const state = createState();
-        const encounter = {
+        const encounter: CombatEncounterDefinition = {
             id: "loss",
             title: "Loss",
             description: "Test.",
-            map: { width: 3, height: 3, seed: 1 },
-            player: { health: 100, actions: 1, damage: 1 },
-            enemies: [{ id: "enemy", name: "Enemy", side: "enemy" as const, health: 1, actions: 1, damage: 1 }],
+            board: { cols: 4, rows: 3, seed: 1 },
+            player: { health: 100, actions: 1, moveRange: 1, weapon: { reach: 1, damage: 1, kind: "melee" } },
+            enemies: [{ id: "enemy", name: "Enemy", side: "enemy", health: 1, actions: 1, moveRange: 1, weapon: { reach: 1, damage: 1, kind: "melee" }, plans: [{ id: "hit", name: "Hit", weight: 1, steps: [{ type: "strikeUnit", damage: 1 }] }] }],
             outcomes: { victory: {}, retreat: {}, defeat: {} },
         };
         const combat = new CombatEngine().createCombat(encounter);

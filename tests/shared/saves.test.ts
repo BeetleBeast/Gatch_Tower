@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { NewGameFactory } from "../../scripts/game/newGame";
 import { SaveStorage } from "../../scripts/shared/db/Storage";
 import { SettingsStorage } from "../../scripts/shared/db/SettingsStorage";
+import { migrateGameState } from "../../scripts/shared/migration/Save";
+import type { GameState } from "../../scripts/shared/types";
+import { CombatEngine } from "../../scripts/combat/engine";
+import { COMBAT_ENCOUNTERS } from "../../scripts/chapters/fights";
 
 const storage = window.localStorage;
 const state = (sceneId: "0_3" | "2_4" = "0_3") => new NewGameFactory(sceneId).create();
@@ -30,7 +34,7 @@ describe("upgrading a version 7 save", () => {
         storage.setItem("gatch-tower.game.v7", JSON.stringify(versionSeven));
 
         expect(new SaveStorage(storage).load()).toMatchObject({
-            schemaVersion: 8,
+            schemaVersion: 9,
             inventory: { "soul-redeemer": 1, "green-gemstone": 1 },
             checkpoint: "0_0",
             deathReason: null,
@@ -120,5 +124,50 @@ describe("settings", () => {
         storage.setItem("gatch-tower.settings.v1", "[]");
 
         expect(new SettingsStorage(storage).load()).toEqual({ slowTyping: true });
+    });
+});
+
+describe("combat inside a save", () => {
+    const oldCombat = {
+        encounterId: "mossCrawler", seed: 3, width: 5, height: 5, cells: [],
+        units: [{ id: "player", name: "You", side: "player", health: 50, actions: 1, actionsRemaining: 1, damage: 5, position: { x: 0, y: 0 } }],
+        playerActions: 1, playerActionsRemaining: 1, phase: "player", movingCellInterval: 3, actionsSinceTerrainMove: 0,
+    };
+
+    it("resets a fight from a version 8 save and keeps the rest", () => {
+        const saved = { ...state("2_4"), schemaVersion: 8, statuses: { health: 42 }, activeCombat: oldCombat };
+        storage.setItem("gatch-tower.game.v8", JSON.stringify(saved));
+
+        expect(new SaveStorage(storage).load()).toMatchObject({
+            schemaVersion: 9,
+            currentSceneId: "2_4",
+            statuses: { health: 42 },
+            activeCombat: null,
+            notice: "This fight was reset after a game update.",
+        });
+    });
+
+    it("round-trips a fresh fight unchanged", () => {
+        const combat = new CombatEngine().createCombat(COMBAT_ENCOUNTERS.mossCrawler!);
+        const saved: GameState = { ...state("2_4"), activeCombat: combat };
+        storage.setItem("gatch-tower.game.v8", JSON.stringify(saved));
+
+        expect(migrateGameState(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+        expect(new SaveStorage(storage).load()).toEqual(saved);
+    });
+
+    it("rejects a fight with a unit off the board", () => {
+        const combat = new CombatEngine().createCombat(COMBAT_ENCOUNTERS.mossCrawler!);
+        combat.units[0]!.position = { q: 99, r: 0 };
+
+        expect(migrateGameState({ ...state("2_4"), activeCombat: combat })).toBeNull();
+    });
+
+    it("rejects a fight without a player unit or with a broken round", () => {
+        const combat = new CombatEngine().createCombat(COMBAT_ENCOUNTERS.mossCrawler!);
+
+        expect(migrateGameState({ ...state(), activeCombat: { ...combat, units: combat.units.filter((unit) => unit.id !== "player") } })).toBeNull();
+        expect(migrateGameState({ ...state(), activeCombat: { ...combat, round: 0 } })).toBeNull();
+        expect(migrateGameState({ ...state(), activeCombat: { ...combat, cols: 20 } })).toBeNull();
     });
 });

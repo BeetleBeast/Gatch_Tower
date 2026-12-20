@@ -19,7 +19,7 @@ describe("GameController", () => {
 
     it("keeps a completed QTE result when the player advances the scene", () => {
         const initialState: GameState = {
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: "1_3",
             sceneHistory: [],
             choicesMade: {},
@@ -105,7 +105,7 @@ describe("GameController", () => {
             includeOriginalScene: true,
         };
         const initialState: GameState = {
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: "0_0",
             sceneHistory: [],
             choicesMade: {},
@@ -168,9 +168,10 @@ describe("GameController", () => {
             id: "test",
             title: "Test Battle",
             description: "Fight.",
-            map: { width: 3, height: 3, seed: 7 },
-            player: { health: 100, actions: 1, damage: 10 },
-            enemies: [{ id: "target", name: "Target", side: "enemy", health: 10, actions: 1, damage: 1, position: { x: 1, y: 1 } }],
+            board: { cols: 4, rows: 3, seed: 7 },
+            player: { health: 100, actions: 1, moveRange: 1, weapon: { reach: 1, damage: 10, kind: "melee" } },
+            // The player starts at col 0 of the middle row, so col 1 of that row is adjacent.
+            enemies: [{ id: "target", name: "Target", side: "enemy", health: 1, actions: 1, moveRange: 1, weapon: { reach: 1, damage: 1, kind: "melee" }, plans: [{ id: "hit", name: "Hit", weight: 1, steps: [{ type: "strikeUnit", damage: 1 }] }], position: { col: 1, row: 1 } }],
             outcomes: {
                 victory: { destination: "0_1", message: "You win.", statusRewards: { health: 5 } },
                 retreat: { destination: "0_0" },
@@ -178,7 +179,7 @@ describe("GameController", () => {
             },
         };
         const initialState: GameState = {
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: "0_0",
             sceneHistory: [],
             choicesMade: {},
@@ -200,10 +201,12 @@ describe("GameController", () => {
         const savedStates: GameState[] = [];
         const renderOptions: StoryViewRenderOptions[] = [];
         let combatActions: Parameters<NonNullable<StoryView["renderCombat"]>>[2] | undefined;
+        const combatRenders: Parameters<StoryView["renderCombat"]>[] = [];
         const storyView: Pick<StoryView, "render" | "renderCombat" | "showError"> = {
             render: vi.fn((_scene, options) => renderOptions.push(options)),
-            renderCombat: vi.fn((_encounter, _combat, actions) => {
-                combatActions = actions;
+            renderCombat: vi.fn((...args: Parameters<StoryView["renderCombat"]>) => {
+                combatActions = args[2];
+                combatRenders.push(args);
             }),
             showError: vi.fn(),
         };
@@ -224,13 +227,67 @@ describe("GameController", () => {
         expect(combatActions).toBeDefined();
         expect(savedStates.at(-1)?.activeCombat?.encounterId).toBe("test");
 
+        const rendersBefore = renderOptions.length;
         combatActions?.onAttack("player", "target");
-        expect(renderOptions.at(-1)?.notice).toBe("You win.");
+        // The winning blow is saved at once, so a reload can't replay the fight...
         expect(savedStates.at(-1)).toMatchObject({
             currentSceneId: "0_1",
             activeCombat: null,
             statuses: { health: 85 },
         });
+        expect(game.getState()).toMatchObject({ currentSceneId: "0_1", activeCombat: null });
+        // ...but the fight-ending step is played back before the outcome scene.
+        const [, finalCombat, , finalEvents, onPlaybackDone] = combatRenders.at(-1)!;
+        expect(finalCombat.result).toBe("victory");
+        expect(finalEvents.map((e) => e.type)).toEqual(["hit", "died"]);
+        expect(renderOptions).toHaveLength(rendersBefore);
+        expect(onPlaybackDone).toBeTypeOf("function");
+        onPlaybackDone?.();
+        expect(renderOptions.at(-1)?.notice).toBe("You win.");
+        expect(renderOptions).toHaveLength(rendersBefore + 1);
+    });
+
+    it("goes straight to the outcome scene when the fight-ending step has no events", () => {
+        const scenes: Readonly<Record<SceneId, StoryScene>> = {
+            "0_0": {
+                id: "0_0", title: "The passage", text: "A creature blocks the way.",
+                choices: [{ id: "fight", label: "Fight", destination: { type: "combat", encounterId: "test" } }],
+            },
+            "0_1": { id: "0_1", title: "Back", text: "You got away.", choices: [] },
+        };
+        const encounter: CombatEncounterDefinition = {
+            id: "test", title: "Test Battle", description: "Fight.",
+            board: { cols: 4, rows: 3, seed: 7 },
+            player: { health: 100, actions: 1, moveRange: 1, weapon: { reach: 1, damage: 10, kind: "melee" } },
+            enemies: [{ id: "target", name: "Target", side: "enemy", health: 5, actions: 1, moveRange: 1, weapon: { reach: 1, damage: 1, kind: "melee" }, plans: [{ id: "hit", name: "Hit", weight: 1, steps: [{ type: "strikeUnit", damage: 1 }] }], position: { col: 3, row: 1 } }],
+            outcomes: { victory: {}, retreat: { destination: "0_1", message: "You fled." }, defeat: {} },
+        };
+        const initialState: GameState = {
+            schemaVersion: 9, currentSceneId: "0_0", sceneHistory: [], choicesMade: {}, characterChoices: {},
+            statuses: { health: 80, mana: 0 }, manaUnlocked: false, discoveries: [], isDead: false, effects: {},
+            events: {}, qteResults: {}, activeCombat: null, inventory: {}, checkpoint: "0_0", deathReason: null,
+            enemyGroup: null, mapUnlocked: false,
+        };
+        const renderOptions: StoryViewRenderOptions[] = [];
+        let combatActions: Parameters<StoryView["renderCombat"]>[2] | undefined;
+        const renderCombat = vi.fn((...args: Parameters<StoryView["renderCombat"]>) => { combatActions = args[2]; });
+        const startActions: StartScreenActions[] = [];
+        const game = new GameController(
+            { show: (actions) => startActions.push(actions), showMessage: vi.fn(), hide: vi.fn() },
+            { render: (_scene, options) => { renderOptions.push(options); }, renderCombat, showError: vi.fn() },
+            { load: () => null, save: vi.fn() },
+            { create: () => initialState },
+            new StoryEngine(scenes),
+            { tryRandomEncounter: () => null },
+            { test: encounter },
+        );
+        game.start();
+        startActions[0]?.onNewGame();
+        renderOptions[0]?.onChoice("fight");
+        const combatRenderCount = renderCombat.mock.calls.length;
+        combatActions?.onRetreat();
+        expect(renderCombat).toHaveBeenCalledTimes(combatRenderCount);
+        expect(renderOptions.at(-1)?.notice).toBe("You fled.");
     });
 });
 

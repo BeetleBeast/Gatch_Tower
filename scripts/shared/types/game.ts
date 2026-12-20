@@ -5,7 +5,7 @@ import type { ActiveCombat } from "./combat";
 import type { EnemyEncounter } from "./enemies";
 
 export interface GameState {
-    schemaVersion: 8;
+    schemaVersion: 9;
     currentSceneId: SceneId;
     sceneHistory: SceneId[];
     choicesMade: Record<SceneId, string>;
