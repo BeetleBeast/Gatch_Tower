@@ -1,7 +1,7 @@
 import type { EnemyGroupDefinition } from "../shared/types";
+import type { ContentEnemyGroup } from "../shared/types/content";
 
-/** The groups that can turn up in the cavern: common, uncommon, rare. */
-export const ENEMY_GROUPS: readonly EnemyGroupDefinition[] = [
+const groups: readonly ContentEnemyGroup[] = [
     {
         weight: 60,
         enemies: [{ name: "Goblin", dropItemId: "goblin-blood" }, { name: "slime", dropItemId: "slime-core" }],
@@ -24,3 +24,6 @@ export const ENEMY_GROUPS: readonly EnemyGroupDefinition[] = [
         speedRange: [800, 1000],
     },
 ];
+
+/** The groups that can turn up in the cavern: common, uncommon, rare. */
+export const ENEMY_GROUPS: readonly EnemyGroupDefinition[] = groups;

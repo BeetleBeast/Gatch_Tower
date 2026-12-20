@@ -8,7 +8,7 @@ The TypeScript game, sorted by part of the game. The old JavaScript version is k
 | --- | --- |
 | Write or change a scene | `scripts/chapters/floors/floor-00.ts`, `floor-01.ts`, `floor-02.ts` |
 | Change the death screen | `scripts/chapters/death.ts` |
-| Add a floor | a new `scripts/chapters/floors/floor-XX.ts`, then list it in `chapters/scenes.ts` |
+| Add a floor | a new `scripts/chapters/floors/floor-XX.ts` with its id lists, then add it to `chapters/scenes.ts` and `shared/types/content.ts` |
 | Add a random event | `scripts/chapters/events.ts` |
 | Add a fight | `scripts/chapters/fights.ts` |
 | Add an item | `scripts/chapters/items.ts` |
@@ -25,9 +25,19 @@ The TypeScript game, sorted by part of the game. The old JavaScript version is k
 | Change the inventory, saves, settings or map window | `scripts/game/build/` (one file each) |
 | Change the keyboard controls | `scripts/game/keyboard.ts` |
 | Add or change a type | `scripts/shared/types/` |
+| Change what content is allowed to say | `scripts/shared/types/content.ts` |
 | Change a default value or limit | `scripts/shared/constants/` |
 | Change saving / upgrade old saves | `scripts/shared/db/Storage.ts` / `shared/migration/Save.ts` |
 | Change styling | `assets/styles/` |
+
+## Adding content
+
+The compiler checks everything in `chapters/`: run `npm run typecheck`, or watch for red underlines.
+
+- **A new scene:** add its id to the list at the top of the floor file, then write it. A new discovery goes in the list beside it.
+- **A button that stays put** needs an effect, or `todo: true` while it is unfinished.
+- **Items, fights, abilities, obstacle shapes:** adding one to its table is enough; the name is picked up from there.
+- `tests/story/content.types.ts` lists mistakes that must not compile.
 
 ## How a part is laid out
 

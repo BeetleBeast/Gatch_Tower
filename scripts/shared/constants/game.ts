@@ -1,4 +1,4 @@
-export const DEFAULT_GAME_STATUSES: Readonly<Record<string, number>> = {
+const defaultStatuses = {
     health: 100,
     mana: 0,
     comprehension: 0,
@@ -11,7 +11,11 @@ export const DEFAULT_GAME_STATUSES: Readonly<Record<string, number>> = {
     sickness: 0,
     bleed: 0,
     control: 70,
-};
+} satisfies Record<string, number>;
+
+export type StatusId = keyof typeof defaultStatuses;
+
+export const DEFAULT_GAME_STATUSES: Readonly<Record<string, number>> = defaultStatuses;
 
 export const STATUS_LIMITS: Readonly<Record<string, { min: number; max?: number }>> = {
     health: { min: 0, max: 100 },

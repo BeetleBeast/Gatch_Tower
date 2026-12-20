@@ -112,6 +112,15 @@ describe("migrated story content", () => {
         expect(choiceIds(cavern)).toEqual(["waitObserve", "runToExit"]);
     });
 
+    // The compiler cannot read the story text, so this is checked here.
+    it("uses enemy placeholders only in scenes that roll enemies", () => {
+        const unfilled = Object.values(storyScenes)
+            .filter((scene) => !scene.hasEnemies && /\{(count|enemy|plural)\}/.test(JSON.stringify(scene)))
+            .map((scene) => scene.id);
+
+        expect(unfilled).toEqual([]);
+    });
+
     it("records the chosen character attributes with their legacy alternate values", () => {
         expect(storyScenes["0_2"]?.choices.find((choice) => choice.id === "grey")?.effects)
             .toEqual([{ type: "setCharacterChoice", record: { eyes: "lightgrey" } }]);

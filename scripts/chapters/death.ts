@@ -1,7 +1,9 @@
-import type { SceneId, StoryScene } from "../shared/types";
+import type { ContentFloor } from "../shared/types/content";
+
+export type DeathSceneId = "death_0";
 
 /** Where every death leads, whatever caused it. */
-export const deathScenes: Readonly<Record<SceneId, StoryScene>> = {
+export const deathScenes: Readonly<ContentFloor<DeathSceneId>> = {
     "death_0": {
         id: "death_0",
         title: "Death",

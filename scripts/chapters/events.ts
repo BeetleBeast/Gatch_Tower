@@ -1,6 +1,7 @@
 import type { Event } from "../shared/types";
+import type { ContentEvent } from "../shared/types/content";
 
-export const ALL_EVENTS: Event[] = [
+const events: ContentEvent[] = [
     {
         name: "Test",
         id: 0,
@@ -49,3 +50,5 @@ export const ALL_EVENTS: Event[] = [
         includeOriginalScene: true,
     },
 ];
+
+export const ALL_EVENTS: Event[] = events;

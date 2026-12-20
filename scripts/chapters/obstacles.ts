@@ -1,6 +1,7 @@
 import type { ObstacleShape } from "../shared/types";
+import { keyedById } from "../shared/utils/keyedById";
 
-export const OBSTACLE_SHAPES: Readonly<Record<string, ObstacleShape>> = {
+const shapes = keyedById<ObstacleShape>()({
     "rock-small": {
         id: "rock-small",
         tags: ["rock"],
@@ -52,4 +53,8 @@ export const OBSTACLE_SHAPES: Readonly<Record<string, ObstacleShape>> = {
         blocksReach: false,
         pushable: false,
     },
-};
+});
+
+export type ShapeId = keyof typeof shapes;
+
+export const OBSTACLE_SHAPES: Readonly<Record<string, ObstacleShape>> = shapes;

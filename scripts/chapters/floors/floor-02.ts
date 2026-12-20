@@ -1,6 +1,9 @@
-import type { SceneId, StoryScene } from "../../shared/types";
+import type { ContentFloor } from "../../shared/types/content";
 
-export const floor02Scenes: Readonly<Record<SceneId, StoryScene>> = {
+export type Floor02SceneId = "2_0" | "2_1" | "2_2" | "2_3" | "2_4" | "2_5";
+export type Floor02DiscoveryId = "light-sound";
+
+export const floor02Scenes: Readonly<ContentFloor<Floor02SceneId>> = {
     "2_0": {
         id: "2_0",
         title: "Cavern",
@@ -101,7 +104,7 @@ export const floor02Scenes: Readonly<Record<SceneId, StoryScene>> = {
     },
     "2_5": {
         id: "2_5",
-        title: "??",
+        title: "end of the cavern",
         unlocksMap: true,
         text: [
             "With your enemy's behind you, you rush towards the end of the cavern.",
@@ -110,10 +113,10 @@ export const floor02Scenes: Readonly<Record<SceneId, StoryScene>> = {
             "there doesn't seem to be any danger here, just a peaceful meadow.",
         ],
         choices: [
-            { id: "climbTree", label: "climb the nearest tree", duration: "0:20", destination: { type: "None" } },
-            { id: "walk", label: "walk in a direction", destination: { type: "None" } },
-            { id: "calculateTime", label: "calculate the time | depends on knowledge", destination: { type: "None" } },
+            { id: "climbTree", label: "climb the nearest tree", duration: "0:20", destination: { type: "None" }, todo: true },
+            { id: "walk", label: "walk in a direction", destination: { type: "None" }, todo: true },
+            { id: "calculateTime", label: "calculate the time | depends on knowledge", destination: { type: "None" }, todo: true },
         ],
         contentNotice: "This is the end of the story so far.",
-    },
+    }
 };

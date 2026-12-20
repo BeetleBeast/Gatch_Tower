@@ -1,6 +1,8 @@
 import type { AbilityDefinition } from "../shared/types";
+import type { ContentAbility } from "../shared/types/content";
+import { keyedById } from "../shared/utils/keyedById";
 
-export const ABILITIES: Readonly<Record<string, AbilityDefinition>> = {
+const abilities = keyedById<ContentAbility>()({
     heave: {
         id: "heave",
         name: "Heave",
@@ -21,4 +23,8 @@ export const ABILITIES: Readonly<Record<string, AbilityDefinition>> = {
         range: 2,
         effects: [{ type: "createObstacle", shapeId: "moss-1", rounds: 2 }],
     },
-};
+});
+
+export type AbilityId = keyof typeof abilities;
+
+export const ABILITIES: Readonly<Record<string, AbilityDefinition>> = abilities;
