@@ -1,6 +1,8 @@
-import type { SceneId, StoryScene } from "../../shared/types";
+import type { ContentFloor } from "../../shared/types/content";
 
-export const floor00Scenes: Readonly<Record<SceneId, StoryScene>> = {
+export type Floor00SceneId = "0_0" | "0_1" | "0_2" | "0_3" | "0_4" | "0_5" | "0_6" | "0_7" | "0_8" | "0_9";
+
+export const floor00Scenes: Readonly<ContentFloor<Floor00SceneId>> = {
     "0_0": {
         id: "0_0",
         checkpoint: true,

@@ -1,6 +1,9 @@
-import type { SceneId, StoryScene } from "../../shared/types";
+import type { ContentFloor } from "../../shared/types/content";
 
-export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
+export type Floor01SceneId = "1_0" | "1_1" | "1_2" | "1_3" | "1_4" | "1_5" | "1_6" | "1_7" | "1_8" | "1_9" | "1_10" | "1_12";
+export type Floor01DiscoveryId = "hidden-alcove" | "green-gemstone";
+
+export const floor01Scenes: Readonly<ContentFloor<Floor01SceneId>> = {
     "1_0": {
         id: "1_0",
         title: "Cave Exploration",
@@ -115,10 +118,10 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
         ],
         choices: [
             { id: "leave", label: "Leave the area undisturbed", destination: { type: "scene", sceneId: "1_2" } },
-            { id: "approachFigure", label: "Approach the figure cautiously.", destination: { type: "None" } },
-            { id: "observePool", label: "Sit quietly by the pool and observe.", destination: { type: "None" } },
-            { id: "castStone", label: "Cast a stone into the pool.", destination: { type: "None" } },
-            { id: "communicate", label: "Attempt to communicate with the figure.", destination: { type: "None" } },
+            { id: "approachFigure", label: "Approach the figure cautiously.", destination: { type: "None" }, todo: true },
+            { id: "observePool", label: "Sit quietly by the pool and observe.", destination: { type: "None" }, todo: true },
+            { id: "castStone", label: "Cast a stone into the pool.", destination: { type: "None" }, todo: true },
+            { id: "communicate", label: "Attempt to communicate with the figure.", destination: { type: "None" }, todo: true },
             {
                 id: "feelWalls",
                 label: "Feel the cool crystal walls with your hands.",
@@ -136,11 +139,11 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
         ],
         choices: [
             { id: "leave", label: "Leave the area undisturbed", destination: { type: "scene", sceneId: "1_3" } },
-            { id: "touchRunes", label: "Reach out to touch the ancient runes.", destination: { type: "None" } },
-            { id: "readChant", label: "Attempt to read the chant or incantation.", destination: { type: "None" } },
-            { id: "continueCorridor", label: "Continue down the corridor.", destination: { type: "None" } },
-            { id: "meditate", label: "Meditate in front of the runes.", destination: { type: "None" } },
-            { id: "feelWalls", label: "Feel the texture of the walls for any irregularities.", destination: { type: "None" } },
+            { id: "touchRunes", label: "Reach out to touch the ancient runes.", destination: { type: "None" }, todo: true },
+            { id: "readChant", label: "Attempt to read the chant or incantation.", destination: { type: "None" }, todo: true },
+            { id: "continueCorridor", label: "Continue down the corridor.", destination: { type: "None" }, todo: true },
+            { id: "meditate", label: "Meditate in front of the runes.", destination: { type: "None" }, todo: true },
+            { id: "feelWalls", label: "Feel the texture of the walls for any irregularities.", destination: { type: "None" }, todo: true },
         ],
     },
     "1_9": {
@@ -152,11 +155,11 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
         ],
         choices: [
             { id: "leave", label: "Leave the area undisturbed", destination: { type: "scene", sceneId: "1_4" } },
-            { id: "followStream", label: "Follow the stream to its source.", destination: { type: "None" } },
-            { id: "offerFood", label: "Offer a small offering of food to the fish.", destination: { type: "None" } },
-            { id: "admire", label: "Take a moment to admire the surroundings.", destination: { type: "None" } },
-            { id: "feelWater", label: "Feel the water with your hands.", destination: { type: "None" } },
-            { id: "listenStream", label: "Listen to the soothing sound of the rushing stream.", destination: { type: "None" } },
+            { id: "followStream", label: "Follow the stream to its source.", destination: { type: "None" }, todo: true },
+            { id: "offerFood", label: "Offer a small offering of food to the fish.", destination: { type: "None" }, todo: true },
+            { id: "admire", label: "Take a moment to admire the surroundings.", destination: { type: "None" }, todo: true },
+            { id: "feelWater", label: "Feel the water with your hands.", destination: { type: "None" }, todo: true },
+            { id: "listenStream", label: "Listen to the soothing sound of the rushing stream.", destination: { type: "None" }, todo: true },
         ],
     },
     "1_10": {
@@ -168,11 +171,11 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
         ],
         choices: [
             { id: "leave", label: "Leave the area undisturbed", destination: { type: "scene", sceneId: "1_5" } },
-            { id: "sitMushrooms", label: "Sit amongst the mushrooms and observe.", destination: { type: "None" } },
-            { id: "touchMushrooms", label: "Reach out to touch the mushrooms.", destination: { type: "None" } },
-            { id: "inhale", label: "Inhale deeply, breathing in the aroma.", destination: { type: "None" } },
-            { id: "feelGround", label: "Feel the texture of the ground beneath your feet.", destination: { type: "None" } },
-            { id: "listenGrove", label: "Listen for any sounds emanating from the grove.", destination: { type: "None" } },
+            { id: "sitMushrooms", label: "Sit amongst the mushrooms and observe.", destination: { type: "None" }, todo: true },
+            { id: "touchMushrooms", label: "Reach out to touch the mushrooms.", destination: { type: "None" }, todo: true },
+            { id: "inhale", label: "Inhale deeply, breathing in the aroma.", destination: { type: "None" }, todo: true },
+            { id: "feelGround", label: "Feel the texture of the ground beneath your feet.", destination: { type: "None" }, todo: true },
+            { id: "listenGrove", label: "Listen for any sounds emanating from the grove.", destination: { type: "None" }, todo: true },
         ],
     },
     "1_12": {

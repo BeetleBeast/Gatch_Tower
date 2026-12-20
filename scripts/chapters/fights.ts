@@ -1,6 +1,8 @@
 import type { CombatEncounterDefinition } from "../shared/types";
+import type { ContentEncounter } from "../shared/types/content";
+import { keyedById } from "../shared/utils/keyedById";
 
-export const COMBAT_ENCOUNTERS: Readonly<Record<string, CombatEncounterDefinition>> = {
+const encounters = keyedById<ContentEncounter>()({
     mossCrawler: {
         id: "mossCrawler",
         title: "The Moss Crawler",
@@ -70,4 +72,8 @@ export const COMBAT_ENCOUNTERS: Readonly<Record<string, CombatEncounterDefinitio
             },
         },
     },
-};
+});
+
+export type EncounterId = keyof typeof encounters;
+
+export const COMBAT_ENCOUNTERS: Readonly<Record<string, CombatEncounterDefinition>> = encounters;

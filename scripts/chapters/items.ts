@@ -1,6 +1,6 @@
 import type { ItemDefinition } from "../shared/types";
 
-export const ITEMS: Readonly<Record<string, ItemDefinition>> = {
+const items = {
     "soul-redeemer": {
         name: "Soul Redeemer",
         quality: "curse",
@@ -92,4 +92,8 @@ export const ITEMS: Readonly<Record<string, ItemDefinition>> = {
         color: "#72a7ff",
         discoveryText: "You have discovered a orc husk, an rare item that can be used for various purposes.",
     },
-};
+} satisfies Record<string, ItemDefinition>;
+
+export type ItemId = keyof typeof items;
+
+export const ITEMS: Readonly<Record<string, ItemDefinition>> = items;

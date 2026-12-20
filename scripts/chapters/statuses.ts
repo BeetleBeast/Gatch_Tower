@@ -17,8 +17,7 @@ export const STATUS_LEVEL_COLORS = ["#00FF00", "#33FF00", "#66FF00", "#99FF00", 
 /** Control is the one where a full bar is good. */
 export const CONTROL_LEVEL_COLORS = ["#FF0000", "#FF0000", "#FF3300", "#FF6600", "#FF9900", "#FFCC00", "#FFFF00", "#CCFF00", "#99FF00", "#66FF00", "#33FF00", "#00FF00"] as const;
 
-/** Shown when hovering an active effect, followed by its strength. */
-export const EFFECT_DESCRIPTIONS: Readonly<Record<string, string>> = {
+const effectDescriptions = {
     Weakened: "Character's strength or attack power is reduced by",
     Slowed: "Character's movement speed is decreased by",
     Blinded: "Character's vision is impaired, affecting accuracy or perception by",
@@ -57,4 +56,9 @@ export const EFFECT_DESCRIPTIONS: Readonly<Record<string, string>> = {
     Elemental_earth: "Resistance: Grants resistance against specific types of elemental damage, such as eart by",
     Elemental_holy: "Resistance: Grants resistance against specific types of elemental damage, such as holy by",
     Elemental_darkness: "Resistance: Grants resistance against specific types of elemental damage, such as darkness by",
-};
+} satisfies Record<string, string>;
+
+export type EffectTarget = keyof typeof effectDescriptions;
+
+/** Shown when hovering an active effect, followed by its strength. */
+export const EFFECT_DESCRIPTIONS: Readonly<Record<string, string>> = effectDescriptions;
