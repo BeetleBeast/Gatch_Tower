@@ -18,7 +18,7 @@ describe("SaveStorage", () => {
         const repository = new SaveStorage(storage);
 
         expect(repository.load()).toEqual({
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: "0_2",
             sceneHistory: [],
             choicesMade: { "0_1": "continue" },
@@ -38,7 +38,7 @@ describe("SaveStorage", () => {
             mapUnlocked: false,
         });
         expect(JSON.parse(storage.getItem("gatch-tower.game.v8") ?? "null")).toMatchObject({
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: "0_2",
         });
     });
@@ -48,7 +48,7 @@ describe("SaveStorage", () => {
         storage.clear();
         const repository = new SaveStorage(storage);
         const state: GameState = {
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: "0_1",
             sceneHistory: ["0_0"],
             choicesMade: { "0_0": "blue" },
@@ -88,7 +88,7 @@ describe("SaveStorage", () => {
         const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
-            schemaVersion: 8,
+            schemaVersion: 9,
             statuses: { health: 100, mana: 0 },
             manaUnlocked: true,
         });
@@ -109,7 +109,7 @@ describe("SaveStorage", () => {
         const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: "1_1",
             statuses: { health: 70 },
             activeCombat: null,
@@ -135,7 +135,7 @@ describe("SaveStorage", () => {
         const state = new SaveStorage(storage).load();
 
         expect(state).toMatchObject({
-            schemaVersion: 8,
+            schemaVersion: 9,
             currentSceneId: "1_6",
             statuses: { health: 0, mana: 0, comprehension: 0 },
             discoveries: ["moss-figure"],

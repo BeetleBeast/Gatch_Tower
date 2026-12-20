@@ -1,16 +1,16 @@
+/* ---- Sidebar: character, statuses and the menu buttons ---- */
 #Side-Menu {
     position: relative;
     z-index: 2;
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 1rem;
-    padding: 1rem;
+    gap: var(--space-4);
+    padding: var(--space-4);
     overflow: hidden auto;
-    box-sizing: border-box;
-    color: var(--DefaultColor0);
-    background: var(--side-Color);
-    border-right: 1px solid var(--SBBorder);
+    color: var(--ink);
+    background: var(--panel);
+    border-right: 1px solid var(--line);
     text-align: left;
 }
 
@@ -18,12 +18,13 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--space-2);
 }
 
 .sidebar-title {
     min-width: 0;
-    font-size: 1.15rem;
+    color: var(--accent-strong);
+    font-size: var(--text-lg);
     overflow-wrap: anywhere;
 }
 
@@ -31,12 +32,10 @@
     flex: 0 0 2rem;
     width: 2rem;
     height: 2rem;
-    border: 1px solid var(--DefaultColor6);
-    border-radius: 0.25rem;
-    color: inherit;
+    padding: 0;
+    border-color: var(--line);
     background: transparent;
-    cursor: pointer;
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     line-height: 1;
 }
 
@@ -45,18 +44,20 @@
     flex: 1;
     min-height: 0;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: var(--space-5);
 }
 
 .sidebar-section {
     display: grid;
-    gap: 0.5rem;
+    gap: var(--space-2);
 }
 
 .sidebar-section h3 {
-    padding-bottom: 0.3rem;
-    border-bottom: 1px solid var(--SBBorder);
-    font-size: 0.95rem;
+    color: var(--ink-faint);
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
 }
 
 .sidebar-status-list,
@@ -64,115 +65,151 @@
 .sidebar-discoveries-list,
 .sidebar-influence-list {
     display: grid;
-    gap: 0.55rem;
+    gap: var(--space-3);
     list-style: none;
 }
 
 .sidebar-character-description {
-    color: var(--DefaultColor9);
-    font-size: 0.8rem;
-    line-height: 1.55;
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
+    line-height: 1.6;
     overflow-wrap: anywhere;
 }
 
 .sidebar-character-trait {
+    color: var(--ink);
     font-weight: 700;
 }
 
-.sidebar-status {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.3rem 0.5rem;
-    font-size: 0.85rem;
-}
-
-.sidebar-status-value {
-    font-variant-numeric: tabular-nums;
-}
-
-.sidebar-meter {
-    grid-column: 1 / -1;
-    width: 100%;
-    height: 0.4rem;
-    accent-color: var(--Green1);
-}
-
-.sidebar-meter--health {
-    accent-color: #b95757;
-}
-
+.sidebar-status,
 .sidebar-influence {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.3rem 0.5rem;
-    font-size: 0.8rem;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
 }
 
+.sidebar-status-value,
 .sidebar-influence-value {
-    color: var(--DefaultColor9);
+    color: var(--ink-dim);
     font-variant-numeric: tabular-nums;
 }
 
+/* Meters: thin bars on a dark track. */
+.sidebar-meter {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 5px;
+    border: 0;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--bg);
+    accent-color: var(--accent);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.sidebar-meter::-webkit-progress-bar {
+    background: var(--bg);
+}
+
+.sidebar-meter::-webkit-progress-value {
+    background: var(--accent);
+}
+
+.sidebar-meter::-moz-progress-bar {
+    background: var(--accent);
+}
+
+.sidebar-meter--health::-webkit-progress-value {
+    background: var(--health);
+}
+
+.sidebar-meter--health::-moz-progress-bar {
+    background: var(--health);
+}
+
+/* Influence meters get their colour inline (accent-color), which only shows on an unstyled native bar:
+   no background or border here. */
 .sidebar-influence-meter {
     grid-column: 1 / -1;
     width: 100%;
-    height: 0.45rem;
+    height: 6px;
+    border-radius: 3px;
+}
+
+.sidebar-influence-text {
+    grid-column: 1 / -1;
+    color: var(--ink-faint);
+    font-size: 0.78rem;
+}
+
+.sidebar-effects-list li,
+.sidebar-discoveries-list li,
+.sidebar-empty {
+    color: var(--ink-dim);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.sidebar-empty {
+    color: var(--ink-faint);
+    font-style: italic;
+}
+
+.sidebar-discoveries-list summary {
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.sidebar-discoveries-list summary:hover {
+    color: var(--accent-strong);
+}
+
+.sidebar-discoveries-list p {
+    margin-top: var(--space-1);
+    color: var(--ink-dim);
+}
+
+.sidebar-death {
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--danger);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--danger);
+    background: var(--danger-soft);
 }
 
 .sidebar-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
+    gap: var(--space-2);
     margin-top: auto;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--SBBorder);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
 }
 
 .sidebar-action {
     min-width: 0;
-    padding: 0.45rem;
-    border: 1px solid var(--DefaultColor6);
-    border-radius: 0.25rem;
-    color: var(--DefaultColor9);
-    background: transparent;
-    font: inherit;
-    font-size: 0.8rem;
+    padding: var(--space-2);
+    border-color: var(--line);
+    color: var(--ink-dim);
+    background: var(--bg-raised);
+    font-size: var(--text-sm);
+}
+
+.sidebar-action:hover:not(:disabled) {
+    color: var(--ink);
 }
 
 .sidebar-action:last-child:nth-child(odd) {
     grid-column: 1 / -1;
 }
 
-.sidebar-effects-list li,
-.sidebar-discoveries-list li,
-.sidebar-empty {
-    color: var(--DefaultColor9);
-    font-size: 0.8rem;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-}
-
-.sidebar-discoveries-list summary {
-    color: var(--DefaultColor0);
-    cursor: pointer;
-}
-
-.sidebar-discoveries-list p {
-    margin-top: 0.35rem;
-    color: var(--DefaultColor9);
-}
-
-.sidebar-death {
-    padding: 0.5rem;
-    border-left: 3px solid #b95757;
-    color: #ffb4b4;
-}
-
 #Side-Menu[data-collapsed="true"] {
     align-items: center;
-    padding: 0.5rem 0.25rem;
+    padding: var(--space-2) var(--space-1);
 }
 
 #Side-Menu[data-collapsed="true"] .sidebar-title,
@@ -186,10 +223,10 @@
 
 @media (max-width: 640px) {
     #Side-Menu {
-        padding: 0.75rem;
+        padding: var(--space-3);
     }
 
     .sidebar-title {
-        font-size: 0.95rem;
+        font-size: var(--text-md);
     }
 }

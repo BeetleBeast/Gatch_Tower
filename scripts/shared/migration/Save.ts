@@ -1,4 +1,5 @@
-import { DEFAULT_GAME_STATUSES, STATUS_LIMITS } from "../constants";
+import { COMBAT_LIMITS, DEFAULT_GAME_STATUSES, STATUS_LIMITS } from "../constants";
+import { isOnBoard } from "../../combat/hex";
 import type { ActiveCombat, ActiveEffect, EnemyEncounter, GameState, QteSequenceResult, SceneId } from "../types";
 
 /** Turns a parsed save of any older version into the current GameState, or null if it is not a save. */
@@ -11,7 +12,8 @@ export function migrateGameState(value: unknown): GameState | null {
     if ((candidate.schemaVersion !== 1 && candidate.schemaVersion !== 2
         && candidate.schemaVersion !== 3 && candidate.schemaVersion !== 4
         && candidate.schemaVersion !== 5 && candidate.schemaVersion !== 6
-        && candidate.schemaVersion !== 7 && candidate.schemaVersion !== 8)
+        && candidate.schemaVersion !== 7 && candidate.schemaVersion !== 8
+        && candidate.schemaVersion !== 9)
         || !isSceneId(candidate.currentSceneId)
         || !isStringRecord(candidate.choicesMade)) {
         return null;
@@ -25,10 +27,13 @@ export function migrateGameState(value: unknown): GameState | null {
     const savedDeadFlag = candidate.isDead ?? false;
     const effects = candidate.effects ?? {};
     const qteResults = candidate.qteResults ?? {};
-    const activeCombat = candidate.activeCombat ?? null;
-    const isCurrent = candidate.schemaVersion === 8;
+    const wasReset = isOldCombat(candidate.activeCombat);
+    const activeCombat = wasReset ? null : candidate.activeCombat ?? null;
+    // Versions 8 and 9 share every field except the combat shape.
+    const isCurrent = candidate.schemaVersion === 8 || candidate.schemaVersion === 9;
     // Version 7 called the one-off message "combatMessage".
-    const notice = isCurrent ? candidate.notice : candidate.combatMessage;
+    const savedNotice = isCurrent ? candidate.notice : candidate.combatMessage;
+    const notice = wasReset ? COMBAT_RESET_NOTICE : savedNotice;
     const inventory = isCurrent ? candidate.inventory : startingInventory(discoveries);
     const checkpoint = isCurrent ? candidate.checkpoint : "0_0";
     const deathReason = isCurrent ? candidate.deathReason : null;
@@ -65,7 +70,7 @@ export function migrateGameState(value: unknown): GameState | null {
     migrateLegacyQteResults(migratedStatuses, migratedQteResults);
 
     return {
-        schemaVersion: 8,
+        schemaVersion: 9,
         currentSceneId: candidate.currentSceneId,
         sceneHistory,
         choicesMade: candidate.choicesMade,
@@ -85,6 +90,15 @@ export function migrateGameState(value: unknown): GameState | null {
         mapUnlocked,
         ...(typeof notice === "string" ? { notice } : {}),
     };
+}
+
+const COMBAT_RESET_NOTICE = "This fight was reset after a game update.";
+
+/** A fight saved by the square-grid prototype: it has a width, or no round counter. */
+function isOldCombat(value: unknown): boolean {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+    const combat = value as Record<string, unknown>;
+    return "width" in combat || !("round" in combat);
 }
 
 /** What a player of an older version already had: the Soul Redeemer and any gemstone they found. */
@@ -112,15 +126,18 @@ function isEnemyEncounter(value: unknown): value is EnemyEncounter | null {
 
 function isActiveCombat(value: unknown): value is ActiveCombat | null {
     if (value === null) return true;
-    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-    const combat = value as Record<string, unknown>;
-    const width = combat.width;
-    const height = combat.height;
+    if (!isRecord(value)) return false;
+    const combat = value;
+    const cols = combat.cols;
+    const rows = combat.rows;
     if (typeof combat.encounterId !== "string" || combat.encounterId.trim() === ""
         || !isNonNegativeInteger(combat.seed)
-        || !isPositiveInteger(width) || width > 8
-        || !isPositiveInteger(height) || height > 8
-        || !Array.isArray(combat.cells) || !Array.isArray(combat.units)
+        || !isPositiveInteger(combat.round)
+        || !isPositiveInteger(cols) || cols < COMBAT_LIMITS.minCols || cols > COMBAT_LIMITS.maxCols
+        || !isPositiveInteger(rows) || rows < COMBAT_LIMITS.minRows || rows > COMBAT_LIMITS.maxRows
+        || !Array.isArray(combat.units) || !Array.isArray(combat.obstacles)
+        || !Array.isArray(combat.hazards) || !Array.isArray(combat.intents)
+        || !Array.isArray(combat.log)
         || !isPositiveInteger(combat.playerActions)
         || !isNonNegativeInteger(combat.playerActionsRemaining)
         || combat.playerActionsRemaining > combat.playerActions
@@ -131,34 +148,25 @@ function isActiveCombat(value: unknown): value is ActiveCombat | null {
         return false;
     }
 
-    const validCells = combat.cells.every((cell) => {
-        if (typeof cell !== "object" || cell === null || Array.isArray(cell)) return false;
-        const candidate = cell as Record<string, unknown>;
-        return isNonNegativeInteger(candidate.x) && candidate.x < width
-            && isNonNegativeInteger(candidate.y) && candidate.y < height
-            && (candidate.kind === "wall" || candidate.kind === "hazard" || candidate.kind === "moving");
-    });
+    const onBoard = (hex: unknown): boolean => isRecord(hex)
+        && Number.isInteger(hex.q) && Number.isInteger(hex.r)
+        && isOnBoard({ q: hex.q as number, r: hex.r as number }, cols, rows);
     const validUnits = combat.units.every((unit) => {
-        if (typeof unit !== "object" || unit === null || Array.isArray(unit)) return false;
-        const candidate = unit as Record<string, unknown>;
-        if (typeof candidate.position !== "object" || candidate.position === null || Array.isArray(candidate.position)) return false;
-        const position = candidate.position as Record<string, unknown>;
-        return typeof candidate.id === "string" && candidate.id.trim() !== ""
-            && typeof candidate.name === "string" && candidate.name.trim() !== ""
-            && (candidate.side === "player" || candidate.side === "enemy" || candidate.side === "neutral")
-            && isNonNegativeNumber(candidate.health)
-            && isPositiveInteger(candidate.actions)
-            && isNonNegativeInteger(candidate.actionsRemaining)
-            && candidate.actionsRemaining <= candidate.actions
-            && isPositiveNumber(candidate.damage)
-            && isNonNegativeInteger(position.x) && position.x < width
-            && isNonNegativeInteger(position.y) && position.y < height;
+        if (!isRecord(unit)) return false;
+        return typeof unit.id === "string" && unit.id.trim() !== ""
+            && typeof unit.name === "string" && unit.name.trim() !== ""
+            && (unit.side === "player" || unit.side === "enemy" || unit.side === "neutral")
+            && isNonNegativeNumber(unit.health)
+            && isPositiveNumber(unit.maxHealth)
+            && onBoard(unit.position)
+            && isRecord(unit.weapon) && isPositiveInteger(unit.weapon.reach);
     });
-    return validCells
-        && validUnits
-        && combat.units.some((unit) => typeof unit === "object" && unit !== null
-            && (unit as Record<string, unknown>).id === "player"
-            && (unit as Record<string, unknown>).side === "player");
+    return validUnits
+        && combat.units.some((unit) => isRecord(unit) && unit.id === "player" && unit.side === "player");
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function migrateLegacyQteResults(

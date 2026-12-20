@@ -46,6 +46,31 @@ The TypeScript game, sorted by part of the game. The old JavaScript version is k
 | `game/newGame.ts` | The state a new game starts with. |
 | `game/player.ts` | Player model. Not used by the game yet. |
 
+## The chapters folder (combat content)
+
+| File | What it does |
+| --- | --- |
+| `chapters/obstacles.ts` | The obstacle shape library (rocks, walls, moss) that encounters pick from. |
+| `chapters/abilities.ts` | The ability library (Heave, Overgrow). |
+
+## The combat folder
+
+| File | What it does |
+| --- | --- |
+| `combat/engine.ts` | `CombatEngine`: create, preview, actions, rounds, ally AI, results, log. Returns `{ combat, events }`. |
+| `combat/hex.ts` | Hex math: axial and offset coordinates, directions, rotation, lines. |
+| `combat/random.ts` | The seeded random generator and weighted picks. |
+| `combat/validate.ts` | Checks an encounter definition before it is used. |
+| `combat/board.ts` | Starting positions, obstacle and hazard placement, board queries. |
+| `combat/pathing.ts` | Paths and line of sight. |
+| `combat/push.ts` | Shoves, pushes, collisions and hazard entry. |
+| `combat/abilities.ts` | Ability preview and resolution. |
+| `combat/intents.ts` | Enemy plans: choose, build, translate when pushed, resolve. |
+| `combat/build.ts` | `CombatView`: the combat screen layout. |
+| `combat/build/board.ts` | The SVG hex board, tokens and intent overlay. |
+| `combat/build/drag.ts` | Drag-to-move state machine and the arrow. |
+| `combat/build/playback.ts` | Plays the events of a step: banner, slides, floating damage, shake. |
+
 ## Tests
 
 `tests/` has one folder per part, matching `scripts/`.

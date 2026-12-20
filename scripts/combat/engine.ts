@@ -1,427 +1,370 @@
-import type { SeededRandom } from "../shared/types";
+import { OBSTACLE_SHAPES } from "../chapters/obstacles";
+import { COMBAT_LIMITS, HAZARD_EFFECTS } from "../shared/constants/combat";
 import type {
+    ActionPreview,
     ActiveCombat,
-    CombatCell,
     CombatEncounterDefinition,
-    CombatPhase,
-    CombatResult,
-    CombatSide,
+    CombatEvent,
+    CombatStep,
     CombatUnit,
-    GridPosition,
+    Hex,
+    Obstacle,
 } from "../shared/types";
+import { applyAbility, abilityOf, previewAbility } from "./abilities";
+import { addLog, hazardAt, obstacleAt, setupBoard, unitAt } from "./board";
+import { boardHexes, directionIndex, hexDistance, hexKey, isOnBoard, sameHex } from "./hex";
+import { planIntents, resolveIntent, threatsAt } from "./intents";
+import { findPath, inReach, pathToward } from "./pathing";
+import { NO_ROOM, enterHex, obstacleHasRoom, pushObstacle, pushUnit } from "./push";
+import { createRandom } from "./random";
+import { validateEncounter } from "./validate";
 
 const PLAYER_ID = "player";
-const MAX_GRID_SIZE = 8;
+const UNAVAILABLE = "That player unit is not available.";
+const NO_ACTIONS = "No team actions left";
+
+type HitCause = Extract<CombatEvent, { type: "hit" }>["cause"];
+export type DamageUnit = (
+    c: ActiveCombat, events: CombatEvent[], unit: CombatUnit, amount: number, sourceId: string | null, cause: HitCause,
+) => void;
+
+/** The only place a combat seed may come from Math.random. */
+function randomizeSeed(): number {
+    return Math.floor(Math.random() * 0x7fffffff) + 1;
+}
+
+function copyCombat(c: ActiveCombat): ActiveCombat {
+    return structuredClone(c);
+}
+
+function fail(reason: string, kind: ActionPreview["kind"] = "none"): ActionPreview {
+    return { ok: false, reason, kind, path: [], cost: 0, threatenedBy: [] };
+}
+
+function succeed(kind: ActionPreview["kind"], path: Hex[] = [], threatenedBy: string[] = []): ActionPreview {
+    return { ok: true, reason: "", kind, path, cost: 1, threatenedBy };
+}
 
 export class CombatEngine {
-    public createCombat(encounter: CombatEncounterDefinition, playerHealth = encounter.player.health): ActiveCombat {
-        validateEncounter(encounter);
-        if (!validPositiveNumber(playerHealth)) throw new RangeError("Player health must be greater than zero when combat starts.");
-        const seed = encounter.map.randomizeSeed
-            ? Math.floor(Math.random() * 0x7fffffff) + 1
-            : encounter.map.seed ?? 1;
+    public createCombat(e: CombatEncounterDefinition, playerHealth: number = e.player.health): ActiveCombat {
+        validateEncounter(e);
+        if (!Number.isFinite(playerHealth) || playerHealth <= 0) {
+            throw new RangeError("Player health must be greater than zero when combat starts.");
+        }
+        const seed = e.board.randomizeSeed ? randomizeSeed() : e.board.seed ?? 1;
         const random = createRandom(seed);
-        const units: CombatUnit[] = [{
-            id: PLAYER_ID,
-            name: "You",
-            side: "player",
-            health: Math.min(playerHealth, encounter.player.health),
-            actions: encounter.player.actions,
-            damage: encounter.player.damage,
-            position: { x: 0, y: Math.floor(encounter.map.height / 2) },
-            actionsRemaining: 0,
-        }];
-
-        for (const ally of encounter.allies ?? []) {
-            const position = ally.position ?? choosePosition(
-                encounter.map.width,
-                encounter.map.height,
-                units,
-                random,
-                (candidate) => candidate.x <= Math.floor((encounter.map.width - 1) / 2),
-            );
-            units.push(createUnit(ally, "player", position));
-        }
-        for (const enemy of encounter.enemies) {
-            const position = enemy.position ?? choosePosition(
-                encounter.map.width,
-                encounter.map.height,
-                units,
-                random,
-                (candidate) => candidate.x >= Math.ceil(encounter.map.width / 2),
-            );
-            units.push(createUnit(enemy, enemy.side, position));
-        }
-        assertUniqueUnitPositions(units, encounter.map.width, encounter.map.height);
-
-        const cells = createTerrain(encounter, units, random);
-        return {
-            encounterId: encounter.id,
+        const board = setupBoard(e, random, OBSTACLE_SHAPES, playerHealth);
+        const combat: ActiveCombat = {
+            encounterId: e.id,
             seed: random.seed,
-            width: encounter.map.width,
-            height: encounter.map.height,
-            cells,
-            units,
-            playerActions: encounter.player.actions,
-            playerActionsRemaining: encounter.player.actions,
+            round: 1,
+            cols: e.board.cols,
+            rows: e.board.rows,
+            ...board,
+            intents: [],
+            playerActions: e.player.actions,
+            playerActionsRemaining: e.player.actions,
             phase: "player",
-            movingCellInterval: encounter.map.movingCellInterval ?? 3,
+            movingCellInterval: e.board.movingCellInterval ?? COMBAT_LIMITS.defaultMovingCellInterval,
             actionsSinceTerrainMove: 0,
+            log: [],
         };
-    }
-
-    public move(combat: ActiveCombat, unitId: string, destination: GridPosition): ActiveCombat {
-        const next = copyCombat(combat);
-        const unit = this.requirePlayerUnit(next, unitId);
-        if (!isAdjacent(unit.position, destination)) throw new Error("Move one neighboring tile at a time.");
-        if (!isInBounds(next, destination) || isBlocked(next, destination, unit.id)) {
-            throw new Error("That tile is not available.");
-        }
-        if (cutsDiagonalCorner(next, unit.position, destination)) {
-            throw new Error("Units cannot move diagonally between blocked tiles.");
-        }
-
-        unit.position = { ...destination };
-        this.spendPlayerAction(next);
-        return this.checkResult(next);
-    }
-
-    public attack(combat: ActiveCombat, unitId: string, targetId: string): ActiveCombat {
-        const next = copyCombat(combat);
-        const attacker = this.requirePlayerUnit(next, unitId);
-        const target = next.units.find((unit) => unit.id === targetId && unit.health > 0);
-        if (!target || target.side === "player") throw new Error("Select a living hostile target.");
-        if (!isAdjacent(attacker.position, target.position)) throw new Error("Basic attacks require an adjacent target.");
-
-        target.health = Math.max(0, target.health - attacker.damage);
-        this.spendPlayerAction(next);
-        return this.checkResult(next);
-    }
-
-    public interact(combat: ActiveCombat, unitId: string, position: GridPosition): ActiveCombat {
-        const next = copyCombat(combat);
-        const unit = this.requirePlayerUnit(next, unitId);
-        const wall = next.cells.find((cell) => cell.kind === "wall" && samePosition(cell, position));
-        if (!wall || !isAdjacent(unit.position, wall)) throw new Error("Choose a movable wall next to your unit.");
-
-        const destination = {
-            x: wall.x + Math.sign(wall.x - unit.position.x),
-            y: wall.y + Math.sign(wall.y - unit.position.y),
-        };
-        if (!isInBounds(next, destination) || isBlocked(next, destination, unit.id, wall)) {
-            throw new Error("There is no room to push the wall that way.");
-        }
-        wall.x = destination.x;
-        wall.y = destination.y;
-        this.spendPlayerAction(next);
-        return this.checkResult(next);
-    }
-
-    public endPlayerTurn(combat: ActiveCombat): ActiveCombat {
-        const next = copyCombat(combat);
-        if (next.result) return next;
-        if (next.phase !== "player") throw new Error("It is not the player team's turn.");
-
-        while (next.playerActionsRemaining > 0 && !next.result) {
-            const allies = next.units.filter((unit) => unit.side === "player" && unit.id !== PLAYER_ID && unit.health > 0);
-            if (allies.length === 0) break;
-            const ally = allies[(next.playerActions - next.playerActionsRemaining) % allies.length]!;
-            this.performAiAction(next, ally);
-            next.playerActionsRemaining -= 1;
-            this.advanceTerrain(next);
-            this.checkResult(next);
-        }
-
-        if (next.result) return next;
-        next.playerActionsRemaining = 0;
-        this.runTurnSequence(next);
-        return this.checkResult(next);
-    }
-
-    public retreat(combat: ActiveCombat): ActiveCombat {
-        const next = copyCombat(combat);
-        this.requirePlayerUnit(next, PLAYER_ID);
-        next.playerActionsRemaining -= 1;
-        next.result = "retreat";
-        return next;
-    }
-
-    private requirePlayerUnit(combat: ActiveCombat, unitId: string): CombatUnit {
-        if (combat.result || combat.phase !== "player") throw new Error("The player team cannot act right now.");
-        const unit = combat.units.find((candidate) => candidate.id === unitId && candidate.side === "player" && candidate.health > 0);
-        if (!unit) throw new Error("That player unit is not available.");
-        if (combat.playerActionsRemaining < 1) throw new Error("The team has no actions remaining.");
-        return unit;
-    }
-
-    private spendPlayerAction(combat: ActiveCombat): void {
-        combat.playerActionsRemaining -= 1;
-        this.advanceTerrain(combat);
-        this.checkResult(combat);
-        if (combat.playerActionsRemaining === 0 && !combat.result) this.runTurnSequence(combat);
-    }
-
-    private runTurnSequence(combat: ActiveCombat): void {
-        this.runOpponentPhases(combat, "enemy");
-        if (!combat.result) this.runOpponentPhases(combat, "neutral");
-        if (!combat.result) {
-            combat.phase = "player";
-            combat.playerActionsRemaining = combat.playerActions;
-        }
-    }
-
-    private runOpponentPhases(combat: ActiveCombat, side: Exclude<CombatSide, "player">): void {
-        combat.phase = side;
-        const units = combat.units.filter((unit) => unit.side === side && unit.health > 0);
-        for (const unit of units) {
-            for (let action = 0; action < unit.actions && !combat.result; action += 1) {
-                this.performAiAction(combat, unit);
-                this.advanceTerrain(combat);
-                this.checkResult(combat);
-            }
-        }
-    }
-
-    private performAiAction(combat: ActiveCombat, actor: CombatUnit): void {
-        const targets = combat.units.filter((unit) => unit.health > 0
-            && (actor.side === "neutral"
-                ? unit.side !== "neutral"
-                : actor.side === "enemy"
-                    ? unit.side === "player"
-                    : unit.side !== "player"));
-        if (targets.length === 0) return;
-        const target = targets.sort((left, right) => distance(actor.position, left.position) - distance(actor.position, right.position))[0]!;
-        if (isAdjacent(actor.position, target.position)) {
-            target.health = Math.max(0, target.health - actor.damage);
-            return;
-        }
-
-        const destinations = neighbors(actor.position)
-            .filter((position) => isInBounds(combat, position)
-                && !isBlocked(combat, position, actor.id)
-                && !cutsDiagonalCorner(combat, actor.position, position))
-            .sort((left, right) =>
-                distance(left, target.position) - distance(right, target.position)
-                || left.y - right.y
-                || left.x - right.x);
-        if (destinations.length > 0 && distance(destinations[0]!, target.position) < distance(actor.position, target.position)) {
-            actor.position = destinations[0]!;
-        }
-    }
-
-    private advanceTerrain(combat: ActiveCombat): void {
-        combat.actionsSinceTerrainMove += 1;
-        const movingCells = combat.cells.filter((cell) => cell.kind === "moving");
-        if (!movingCells.length || combat.actionsSinceTerrainMove < combat.movingCellInterval) return;
-        combat.actionsSinceTerrainMove = 0;
-        const random = createRandom(combat.seed);
-        for (const cell of movingCells) {
-            const openCells: GridPosition[] = [];
-            for (let y = 0; y < combat.height; y += 1) {
-                for (let x = 0; x < combat.width; x += 1) {
-                    const position = { x, y };
-                    if (!isBlocked(combat, position, undefined, cell)
-                        && !combat.units.some((unit) => unit.health > 0 && samePosition(unit.position, position))) {
-                        openCells.push(position);
-                    }
-                }
-            }
-            if (openCells.length > 0) {
-                const destination = openCells[Math.floor(random.next() * openCells.length)]!;
-                cell.x = destination.x;
-                cell.y = destination.y;
-            }
-        }
+        combat.intents = planIntents(combat, random);
         combat.seed = random.seed;
-    }
-
-    private checkResult(combat: ActiveCombat): ActiveCombat {
-        if (combat.result) return combat;
-        const playerAlive = combat.units.some((unit) => unit.id === PLAYER_ID && unit.health > 0);
-        if (!playerAlive) combat.result = "defeat";
-        else if (!combat.units.some((unit) => unit.side !== "player" && unit.health > 0)) combat.result = "victory";
         return combat;
     }
-}
 
-function createUnit(
-    definition: CombatEncounterDefinition["enemies"][number],
-    side: CombatSide,
-    position: GridPosition,
-): CombatUnit {
-    return { ...definition, side, position: { ...position }, actionsRemaining: 0 };
-}
+    public previewAction(c: ActiveCombat, unitId: string, target: Hex): ActionPreview {
+        if (c.result || c.phase !== "player") return fail(NO_ACTIONS);
+        const unit = this.playerUnit(c, unitId);
+        if (!unit) return fail(UNAVAILABLE);
+        // Every action resolved here costs 1 (abilities preview separately).
+        if (c.playerActionsRemaining < 1) return fail(NO_ACTIONS);
+        if (!isOnBoard(target, c.cols, c.rows)) return fail("Tile is blocked");
+        if (sameHex(target, unit.position)) return fail("");
 
-function createTerrain(encounter: CombatEncounterDefinition, units: readonly CombatUnit[], random: SeededRandom): CombatCell[] {
-    const cells: CombatCell[] = [];
-    const counts: readonly [CombatCell["kind"], number][] = [
-        ["wall", encounter.map.movableWalls ?? 0],
-        ["hazard", encounter.map.hazards ?? 0],
-        ["moving", encounter.map.movingCells ?? 0],
-    ];
-    for (const [kind, count] of counts) {
-        for (let index = 0; index < count; index += 1) {
-            const candidates: GridPosition[] = [];
-            for (let y = 0; y < encounter.map.height; y += 1) {
-                for (let x = 0; x < encounter.map.width; x += 1) {
-                    const position = { x, y };
-                    if (units.some((unit) => samePosition(unit.position, position))
-                        || cells.some((cell) => samePosition(cell, position))) continue;
-                    candidates.push(position);
-                }
+        const occupant = unitAt(c, target);
+        if (occupant && occupant.side !== "player") {
+            return inReach(c, unit, target) ? succeed("attack") : fail("Out of reach", "attack");
+        }
+        if (occupant || obstacleAt(c, target)) return this.previewInteract(c, unitId, target);
+
+        if (unit.hasMoved) return fail("Already moved this round", "move");
+        const path = findPath(c, unit.id, target);
+        if (!path) return fail("Tile is blocked", "move");
+        const range = unit.moveRange - unit.slow;
+        if (path.length > range) return fail(`Can't move above limit '${range}'`, "move");
+        return succeed("move", path, threatsAt(c, target, unit.id));
+    }
+
+    /** Preview for shoving the unit on `target` or pushing the obstacle there. Costs 1 action. */
+    public previewInteract(c: ActiveCombat, unitId: string, target: Hex): ActionPreview {
+        if (c.result || c.phase !== "player") return fail(NO_ACTIONS);
+        const unit = this.playerUnit(c, unitId);
+        if (!unit) return fail(UNAVAILABLE);
+        if (c.playerActionsRemaining < 1) return fail(NO_ACTIONS);
+        if (!isOnBoard(target, c.cols, c.rows)) return fail("Tile is blocked");
+        if (sameHex(target, unit.position)) return fail("");
+        const adjacent = hexDistance(unit.position, target) === 1;
+        const occupant = unitAt(c, target);
+        if (occupant) {
+            if (adjacent) return succeed("shove");
+            return fail(occupant.side === "player" ? "Tile is occupied" : "Out of reach", "shove");
+        }
+        const obstacle = obstacleAt(c, target);
+        if (obstacle && adjacent && obstacle.pushable) {
+            return obstacleHasRoom(c, obstacle, directionIndex(unit.position, target)) ? succeed("interact") : fail(NO_ROOM, "interact");
+        }
+        return fail("Tile is blocked", "interact");
+    }
+
+    public move(c: ActiveCombat, unitId: string, target: Hex): CombatStep {
+        const preview = this.require(c, unitId, target);
+        if (preview.kind !== "move") throw new Error(preview.kind === "interact" ? "Tile is blocked" : "Tile is occupied");
+        const next = copyCombat(c);
+        const events: CombatEvent[] = [];
+        const unit = this.playerUnit(next, unitId) as CombatUnit;
+        const walked: Hex[] = [];
+        const from = unit.position;
+        const entered: CombatEvent[] = [];
+        for (const hex of preview.path) {
+            unit.position = hex;
+            walked.push(hex);
+            if (enterHex(next, entered, unit, hex, this.damageUnit).stop || next.result || unit.health <= 0) break;
+        }
+        unit.hasMoved = true;
+        events.push({ type: "moved", unitId, from, path: walked }, ...entered);
+        this.spend(next, events, preview.cost);
+        return { combat: next, events };
+    }
+
+    public attack(c: ActiveCombat, unitId: string, targetId: string): CombatStep {
+        const target = c.units.find((u) => u.id === targetId && u.health > 0);
+        const actor = this.playerUnit(c, unitId);
+        if (actor && (!target || target.side === "player")) throw new Error("Select a living hostile target.");
+        const preview = this.require(c, unitId, target?.position ?? { q: Number.NaN, r: Number.NaN });
+        if (preview.kind !== "attack") throw new Error("Select a living hostile target.");
+        const next = copyCombat(c);
+        const events: CombatEvent[] = [];
+        const attacker = this.playerUnit(next, unitId) as CombatUnit;
+        const victim = next.units.find((u) => u.id === targetId) as CombatUnit;
+        this.damageUnit(next, events, victim, attacker.weapon.damage, attacker.id, "attack");
+        this.spend(next, events, preview.cost);
+        return { combat: next, events };
+    }
+
+    /** Shoves the unit on `target` one hex, or pushes the obstacle there one hex. Costs 1 action. */
+    public interact(c: ActiveCombat, unitId: string, target: Hex): CombatStep {
+        const preview = this.previewInteract(c, unitId, target);
+        if (!preview.ok) throw new Error(preview.reason || "Tile is occupied");
+        const actor = this.playerUnit(c, unitId) as CombatUnit;
+        const victim = unitAt(c, target);
+        const obstacle = victim ? undefined : obstacleAt(c, target);
+        const direction = directionIndex(actor.position, target);
+        const next = copyCombat(c);
+        const events: CombatEvent[] = [];
+        if (victim) pushUnit(next, events, victim.id, direction, 1, 1, this.damageUnit);
+        else if (obstacle) pushObstacle(next, events, obstacle.id, direction);
+        this.spend(next, events, 1);
+        return { combat: next, events };
+    }
+
+    public previewAbility(c: ActiveCombat, unitId: string, target: Hex): ActionPreview {
+        return previewAbility(c, this.playerUnit(c, unitId), target);
+    }
+
+    /** Uses the unit's ability on `target`. Costs the ability's action cost and starts its cooldown. */
+    public useAbility(c: ActiveCombat, unitId: string, target: Hex): CombatStep {
+        const preview = this.previewAbility(c, unitId, target);
+        if (!preview.ok) throw new Error(preview.reason);
+        const next = copyCombat(c);
+        const events: CombatEvent[] = [];
+        const actor = this.playerUnit(next, unitId) as CombatUnit;
+        applyAbility(next, events, actor, abilityOf(actor)!, target, this.damageUnit);
+        this.spend(next, events, preview.cost);
+        return { combat: next, events };
+    }
+
+    public retreat(c: ActiveCombat): CombatStep {
+        if (c.result || c.phase !== "player" || c.playerActionsRemaining < 1) throw new Error(NO_ACTIONS);
+        if (!this.playerUnit(c, PLAYER_ID)) throw new Error(UNAVAILABLE);
+        const next = copyCombat(c);
+        const events: CombatEvent[] = [];
+        next.result = "retreat";
+        addLog(next, "You retreat.");
+        this.spend(next, events, 1);
+        return { combat: next, events };
+    }
+
+    /** Gives leftover team actions to the allies, runs the enemy and neutral phases, then ends the round. */
+    public endPlayerTurn(c: ActiveCombat): CombatStep {
+        const next = copyCombat(c);
+        const events: CombatEvent[] = [];
+        this.runEndTurn(next, events);
+        return { combat: next, events };
+    }
+
+    private runEndTurn(c: ActiveCombat, events: CombatEvent[]): void {
+        if (c.result || c.phase !== "player") return;
+        this.runAllies(c, events);
+        if (c.result) return;
+        for (const phase of ["enemy", "neutral"] as const) {
+            const intents = c.intents
+                .filter((intent) => c.units.some((u) => u.id === intent.unitId && u.side === phase))
+                .sort((a, b) => a.order - b.order);
+            if (phase === "neutral" && intents.length === 0) continue;
+            c.phase = phase;
+            events.push({ type: "phase", phase });
+            for (const intent of intents) {
+                if (!c.units.some((u) => u.id === intent.unitId && u.health > 0)) continue;
+                resolveIntent(c, events, intent, this.damageUnit);
+                if (c.result) return;
+                this.advanceMovingCells(c, events, 1);
             }
-            if (candidates.length === 0) throw new Error(`Encounter "${encounter.id}" has no free map cells for terrain.`);
-            const position = candidates[Math.floor(random.next() * candidates.length)]!;
-            cells.push({ ...position, kind });
         }
+        this.endRound(c, events);
     }
-    return cells;
-}
 
-function validateEncounter(encounter: CombatEncounterDefinition): void {
-    if (!encounter.id.trim() || !encounter.title.trim()) throw new Error("A combat encounter must have an id and title.");
-    const { width, height } = encounter.map;
-    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 3 || height < 3 || width > MAX_GRID_SIZE || height > MAX_GRID_SIZE) {
-        throw new RangeError(`Encounter "${encounter.id}" map dimensions must be between 3 and ${MAX_GRID_SIZE}.`);
-    }
-    if (!Number.isInteger(encounter.player.actions) || encounter.player.actions < 1
-        || !validPositiveNumber(encounter.player.health) || !validPositiveNumber(encounter.player.damage)) {
-        throw new RangeError(`Encounter "${encounter.id}" has invalid player combat stats.`);
-    }
-    if (encounter.map.seed !== undefined && (!Number.isInteger(encounter.map.seed) || encounter.map.seed < 0)
-        || !Number.isInteger(encounter.map.movingCellInterval ?? 3)
-        || (encounter.map.movingCellInterval ?? 3) < 1) {
-        throw new RangeError(`Encounter "${encounter.id}" has an invalid map seed or moving-cell interval.`);
-    }
-    const units = [...(encounter.allies ?? []), ...encounter.enemies];
-    if (encounter.enemies.length === 0) throw new Error(`Encounter "${encounter.id}" must define at least one enemy.`);
-    const ids = new Set<string>([PLAYER_ID]);
-    for (const [index, unit] of units.entries()) {
-        if (!unit.id.trim() || ids.has(unit.id)) throw new Error(`Encounter "${encounter.id}" has a missing or duplicate unit id.`);
-        ids.add(unit.id);
-        if (index < (encounter.allies?.length ?? 0) && unit.side !== "player") {
-            throw new Error(`Ally "${unit.id}" must use the player side.`);
+    /** Leftover team actions: allies take turns attacking the nearest hostile in reach, else moving toward one. */
+    private runAllies(c: ActiveCombat, events: CombatEvent[]): void {
+        while (c.playerActionsRemaining > 0 && !c.result) {
+            const allies = c.units.filter((u) => u.side === "player" && u.id !== PLAYER_ID && u.health > 0);
+            if (allies.length === 0) break;
+            const ally = allies[(c.playerActions - c.playerActionsRemaining) % allies.length] as CombatUnit;
+            this.allyAction(c, events, ally);
+            c.playerActionsRemaining -= 1;
+            if (c.result) break;
+            this.advanceMovingCells(c, events, 1);
         }
-        if (index >= (encounter.allies?.length ?? 0) && unit.side === "player") {
-            throw new Error(`Enemy "${unit.id}" must use the enemy or neutral side.`);
-        }
-        if (!validPositiveNumber(unit.health) || !validPositiveNumber(unit.damage)
-            || !Number.isInteger(unit.actions) || unit.actions < 1) {
-            throw new RangeError(`Combat unit "${unit.id}" has invalid combat stats.`);
-        }
+        c.playerActionsRemaining = 0;
     }
-    for (const [kind, count] of Object.entries({
-        movableWalls: encounter.map.movableWalls ?? 0,
-        hazards: encounter.map.hazards ?? 0,
-        movingCells: encounter.map.movingCells ?? 0,
-    })) {
-        if (!Number.isInteger(count) || count < 0 || count > width * height) {
-            throw new RangeError(`Encounter "${encounter.id}" has an invalid ${kind} count.`);
+
+    private allyAction(c: ActiveCombat, events: CombatEvent[], ally: CombatUnit): void {
+        const hostiles = c.units
+            .filter((u) => u.side !== "player" && u.health > 0)
+            .sort((a, b) => hexDistance(ally.position, a.position) - hexDistance(ally.position, b.position));
+        const target = hostiles.find((u) => inReach(c, ally, u.position));
+        if (target) {
+            this.damageUnit(c, events, target, ally.weapon.damage, ally.id, "attack");
+            return;
         }
-    }
-}
-
-function assertUniqueUnitPositions(units: readonly CombatUnit[], width: number, height: number): void {
-    const positions = new Set<string>();
-    for (const unit of units) {
-        if (!Number.isInteger(unit.position.x) || !Number.isInteger(unit.position.y)
-            || unit.position.x < 0 || unit.position.y < 0 || unit.position.x >= width || unit.position.y >= height) {
-            throw new RangeError(`Combat unit "${unit.id}" starts outside the map.`);
+        const nearest = hostiles[0];
+        if (!nearest || ally.hasMoved) return;
+        const path = pathToward(c, ally.id, nearest.position, ally.moveRange - ally.slow, true);
+        if (path.length === 0) return;
+        const walked: Hex[] = [];
+        const from = ally.position;
+        const entered: CombatEvent[] = [];
+        for (const hex of path) {
+            ally.position = hex;
+            walked.push(hex);
+            if (enterHex(c, entered, ally, hex, this.damageUnit).stop || c.result || ally.health <= 0) break;
         }
-        const key = positionKey(unit.position);
-        if (positions.has(key)) throw new Error(`Multiple combat units start at ${key}.`);
-        positions.add(key);
+        ally.hasMoved = true;
+        events.push({ type: "moved", unitId: ally.id, from, path: walked }, ...entered);
+        addLog(c, `${ally.name} moves toward ${nearest.name}.`);
     }
-}
 
-function choosePosition(
-    width: number,
-    height: number,
-    occupiedUnits: readonly CombatUnit[],
-    random: SeededRandom,
-    preferred: (position: GridPosition) => boolean,
-): GridPosition {
-    const preferredCandidates: GridPosition[] = [];
-    const allCandidates: GridPosition[] = [];
-    for (let y = 0; y < height; y += 1) {
-        for (let x = 0; x < width; x += 1) {
-            const position = { x, y };
-            if (occupiedUnits.some((unit) => samePosition(unit.position, position))) continue;
-            allCandidates.push(position);
-            if (preferred(position)) preferredCandidates.push(position);
+    /** Round-end hazards and slow, cooldowns, expiring obstacles, then the next round's intents. */
+    private endRound(c: ActiveCombat, events: CombatEvent[]): void {
+        events.push({ type: "phase", phase: "roundEnd" });
+        for (const unit of c.units) {
+            if (unit.health <= 0) continue;
+            const hazard = hazardAt(c, unit.position);
+            if (hazard?.kind === "thorns") this.damageUnit(c, events, unit, HAZARD_EFFECTS.thorns.damage, null, "hazard");
+            else if (hazard?.kind === "spore") unit.pendingSlow = HAZARD_EFFECTS.spore.slow;
+            if (c.result) return;
         }
-    }
-    const candidates = preferredCandidates.length > 0 ? preferredCandidates : allCandidates;
-    if (candidates.length === 0) throw new Error("The generated map has no available starting tile for a unit.");
-    return { ...candidates[Math.floor(random.next() * candidates.length)]! };
-}
-
-function isBlocked(combat: ActiveCombat, position: GridPosition, ignoreUnitId?: string, ignoreCell?: CombatCell): boolean {
-    return combat.cells.some((cell) => cell !== ignoreCell
-        && cell.kind !== "hazard"
-        && samePosition(cell, position))
-        || combat.units.some((unit) => unit.id !== ignoreUnitId && unit.health > 0 && samePosition(unit.position, position));
-}
-
-function cutsDiagonalCorner(combat: ActiveCombat, from: GridPosition, to: GridPosition): boolean {
-    if (from.x === to.x || from.y === to.y) return false;
-    return isBlocked(combat, { x: to.x, y: from.y }) || isBlocked(combat, { x: from.x, y: to.y });
-}
-
-function neighbors(position: GridPosition): GridPosition[] {
-    const result: GridPosition[] = [];
-    for (let y = position.y - 1; y <= position.y + 1; y += 1) {
-        for (let x = position.x - 1; x <= position.x + 1; x += 1) {
-            if (x !== position.x || y !== position.y) result.push({ x, y });
+        for (const unit of c.units) {
+            unit.slow = unit.pendingSlow;
+            unit.pendingSlow = 0;
+            unit.hasMoved = false;
+            unit.cooldownRemaining = Math.max(0, unit.cooldownRemaining - 1);
         }
+        const expired = c.obstacles.filter((o) => o.expiresAfterRound === c.round);
+        c.obstacles = c.obstacles.filter((o) => !expired.includes(o));
+        for (const o of expired) events.push({ type: "obstacle", id: o.id, change: "expired" });
+        c.round += 1;
+        c.playerActionsRemaining = c.playerActions;
+        const random = createRandom(c.seed);
+        c.intents = planIntents(c, random);
+        c.seed = random.seed;
+        events.push({ type: "phase", phase: "player" });
+        c.phase = "player";
     }
-    return result;
-}
 
-function isAdjacent(left: GridPosition, right: GridPosition): boolean {
-    return Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y)) === 1;
-}
-
-function distance(left: GridPosition, right: GridPosition): number {
-    return Math.max(Math.abs(left.x - right.x), Math.abs(left.y - right.y));
-}
-
-function isInBounds(combat: ActiveCombat, position: GridPosition): boolean {
-    return position.x >= 0 && position.y >= 0 && position.x < combat.width && position.y < combat.height;
-}
-
-function samePosition(left: GridPosition, right: GridPosition): boolean {
-    return left.x === right.x && left.y === right.y;
-}
-
-function positionKey(position: GridPosition): string {
-    return `${position.x},${position.y}`;
-}
-
-function copyCombat(combat: ActiveCombat): ActiveCombat {
-    return {
-        ...combat,
-        cells: combat.cells.map((cell) => ({ ...cell })),
-        units: combat.units.map((unit) => ({ ...unit, position: { ...unit.position } })),
+    /** Applies damage (guard for attacks and strikes, minimum 1), emits hit/died, logs, then checks the result. */
+    private readonly damageUnit: DamageUnit = (c, events, unit, amount, sourceId, cause) => {
+        if (unit.health <= 0) return;
+        const guarded = cause === "attack" || cause === "strike";
+        const dealt = guarded ? Math.max(1, amount - (unit.guard ?? 0)) : amount;
+        // The event carries the health actually removed, so playback can rewind a killing blow to the right HP.
+        const removed = Math.min(dealt, unit.health);
+        unit.health -= removed;
+        events.push({ type: "hit", targetId: unit.id, sourceId, amount: removed, cause });
+        const source = sourceId === null ? undefined : c.units.find((u) => u.id === sourceId);
+        addLog(c, source ? `${source.name} hit ${unit.name} for ${dealt}.` : `${unit.name} took ${dealt} damage.`);
+        if (unit.health === 0) {
+            events.push({ type: "died", unitId: unit.id });
+            addLog(c, `${unit.name} fell.`);
+        }
+        this.checkResult(c);
     };
-}
 
-function validPositiveNumber(value: number): boolean {
-    return Number.isFinite(value) && value > 0;
-}
+    /** Spends team actions, advances moving cells, and ends the player turn at 0. */
+    private spend(c: ActiveCombat, events: CombatEvent[], cost: number): void {
+        c.playerActionsRemaining = Math.max(0, c.playerActionsRemaining - cost);
+        if (c.result) return;
+        this.advanceMovingCells(c, events, cost);
+        if (c.playerActionsRemaining === 0) this.runEndTurn(c, events);
+    }
 
-function createRandom(seed: number): SeededRandom {
-    let currentSeed = seed >>> 0;
-    return {
-        get seed() {
-            return currentSeed;
-        },
-        next() {
-            currentSeed = (currentSeed + 0x6d2b79f5) >>> 0;
-            let value = currentSeed;
-            value = Math.imul(value ^ (value >>> 15), value | 1);
-            value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-            return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-        },
-    };
+    private advanceMovingCells(c: ActiveCombat, events: CombatEvent[], actions: number): void {
+        c.actionsSinceTerrainMove += actions;
+        if (!(c.movingCellInterval >= 1)) return; // a bad interval must not loop forever
+        while (c.actionsSinceTerrainMove >= c.movingCellInterval) {
+            c.actionsSinceTerrainMove -= c.movingCellInterval;
+            this.moveCells(c, events);
+        }
+    }
+
+    /** Moves every moving cell to its marked next hex and marks a new seeded next hex. */
+    private moveCells(c: ActiveCombat, events: CombatEvent[]): void {
+        const movers = c.obstacles.filter((o): o is Obstacle & { moving: { next: Hex } } => o.moving !== undefined);
+        if (movers.length === 0) return;
+        const random = createRandom(c.seed);
+        const pick = (hexes: Hex[]): Hex | undefined =>
+            hexes.length === 0 ? undefined : hexes[Math.min(hexes.length - 1, Math.floor(random.next() * hexes.length))];
+        for (const mover of movers) {
+            const isFree = (h: Hex) => isOnBoard(h, c.cols, c.rows) && !unitAt(c, h)
+                && !c.obstacles.some((o) => o !== mover && o.cells.some((cell) => sameHex(cell, h)));
+            const free = () => boardHexes(c.cols, c.rows).filter(isFree);
+            const destination = isFree(mover.moving.next) ? mover.moving.next : pick(free());
+            if (!destination) continue;
+            mover.cells = [destination];
+            const taken = new Set(c.obstacles.filter((o) => o !== mover && o.moving).map((o) => hexKey(o.moving!.next)));
+            const nextHex = pick(free().filter((h) => !sameHex(h, destination) && !taken.has(hexKey(h))));
+            mover.moving = { next: nextHex ?? destination };
+            events.push({ type: "obstacle", id: mover.id, change: "moved" });
+        }
+        c.seed = random.seed;
+    }
+
+    /** Defeat if the protagonist is dead, otherwise victory if no non-player unit is alive. */
+    private checkResult(c: ActiveCombat): void {
+        if (c.result) return;
+        if (!c.units.some((u) => u.id === PLAYER_ID && u.health > 0)) c.result = "defeat";
+        else if (!c.units.some((u) => u.side !== "player" && u.health > 0)) c.result = "victory";
+    }
+
+    private playerUnit(c: ActiveCombat, unitId: string): CombatUnit | undefined {
+        return c.units.find((u) => u.id === unitId && u.side === "player" && u.health > 0);
+    }
+
+    /** Previews the action and throws its reason when it isn't allowed. */
+    private require(c: ActiveCombat, unitId: string, target: Hex): ActionPreview {
+        const preview = this.previewAction(c, unitId, target);
+        if (!preview.ok) throw new Error(preview.reason || "Tile is occupied");
+        return preview;
+    }
 }

@@ -1,28 +1,46 @@
-.startscreen{
-	text-align: center;
-	font-size: large;
-	padding: 5px;
-	padding-left: 1.5em;
-	padding-right: 1.5em;
-	background-color: var(--DefaultColor2);
-	color: var(--Gold);
-	border: 1px solid var(--DefaultColor6);
-	
+/* ---- Start screen: the tower's title and a stack of doors ---- */
+.startParentParent {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: var(--space-5);
 }
-.startscreen:hover{
-	border: 1px solid var(--DefaultColor9);
-	cursor: pointer;
-	transition-duration: 0.2s;
+
+.startParent {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    width: min(20rem, 100%);
+    text-align: center;
 }
-.startParentParent{
-	display: flex;
-	justify-content: center;
-	align-items: center;
+
+.startParent h1 {
+    margin-bottom: var(--space-5);
+    color: var(--accent-strong);
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 30px rgba(216, 166, 78, 0.25);
 }
-.startParent{
-	width: -moz-fit-content;
-	width: fit-content;
+
+.startParent h1::after {
+    content: "";
+    display: block;
+    width: 40%;
+    height: 1px;
+    margin: var(--space-3) auto 0;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
-.startParent:hover .startscreen:not(:hover) {
-    opacity: 0.5;
+
+.startscreen {
+    padding: var(--space-3) var(--space-4);
+    border-color: var(--line);
+    color: var(--ink);
+    background: var(--bg-raised);
+    font-size: var(--text-lg);
+}
+
+.startscreen:first-of-type {
+    border-color: var(--accent);
 }

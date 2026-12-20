@@ -4,7 +4,7 @@ import type { StoryView } from "../story/build";
 import type { StoryEngine } from "../story/engine";
 import type { RandomEncounters } from "../story/encounters";
 import type { SaveStorage } from "../shared/db/Storage";
-import type { Event, GameState, MenuPanel, QteSequenceResult, SceneId, StoryScene, CombatEncounterDefinition, CombatResult, CombatViewActions, StartScreenActions } from "../shared/types";
+import type { ActiveCombat, CombatEvent, CombatStep, Event, GameState, MenuPanel, QteSequenceResult, SceneId, StoryScene, CombatEncounterDefinition, CombatResult, CombatViewActions, StartScreenActions } from "../shared/types";
 import { CombatEngine } from "../combat/engine";
 
 export class GameController {
@@ -199,38 +199,57 @@ export class GameController {
         return { ...state, activeCombat: combat };
     }
 
-    private renderCombat(state: GameState): void {
+    private renderCombat(state: GameState, events: CombatEvent[] = [], onPlaybackDone?: () => void): void {
         if (!state.activeCombat) return;
         this.currentState = state;
         const encounter = this.combatEncounters[state.activeCombat.encounterId];
         if (!encounter) throw new Error(`Active combat references unknown encounter "${state.activeCombat.encounterId}".`);
+        const engine = this.combatEngine;
         const actions: CombatViewActions = {
-            onMove: (unitId, destination) => this.applyCombatAction(state, (combat) => this.combatEngine.move(combat, unitId, destination)),
-            onAttack: (unitId, targetId) => this.applyCombatAction(state, (combat) => this.combatEngine.attack(combat, unitId, targetId)),
-            onInteract: (unitId, position) => this.applyCombatAction(state, (combat) => this.combatEngine.interact(combat, unitId, position)),
-            onEndTurn: () => this.applyCombatAction(state, (combat) => this.combatEngine.endPlayerTurn(combat)),
-            onRetreat: () => this.applyCombatAction(state, (combat) => this.combatEngine.retreat(combat)),
+            preview: (unitId, target) => engine.previewAction(state.activeCombat as ActiveCombat, unitId, target),
+            previewInteract: (unitId, target) => engine.previewInteract(state.activeCombat as ActiveCombat, unitId, target),
+            previewAbility: (unitId, target) => engine.previewAbility(state.activeCombat as ActiveCombat, unitId, target),
+            onMove: (unitId, target) => this.applyCombatAction(state, (combat) => engine.move(combat, unitId, target)),
+            onAttack: (unitId, targetId) => this.applyCombatAction(state, (combat) => engine.attack(combat, unitId, targetId)),
+            onInteract: (unitId, target) => this.applyCombatAction(state, (combat) => engine.interact(combat, unitId, target)),
+            onAbility: (unitId, target) => this.applyCombatAction(state, (combat) => engine.useAbility(combat, unitId, target)),
+            onEndTurn: () => this.applyCombatAction(state, (combat) => engine.endPlayerTurn(combat)),
+            onRetreat: () => this.applyCombatAction(state, (combat) => engine.retreat(combat)),
         };
-        this.storyView.renderCombat(encounter, state.activeCombat, actions);
+        this.storyView.renderCombat(encounter, state.activeCombat, actions, events, onPlaybackDone);
     }
 
-    private applyCombatAction(state: GameState, action: (combat: NonNullable<GameState["activeCombat"]>) => NonNullable<GameState["activeCombat"]>): void {
+    private applyCombatAction(state: GameState, action: (combat: ActiveCombat) => CombatStep): void {
         try {
             if (!state.activeCombat) throw new Error("There is no active combat.");
-            const activeCombat = action(state.activeCombat);
-            if (activeCombat.result) {
-                const result: CombatResult = activeCombat.result;
-                const encounter = this.combatEncounters[activeCombat.encounterId];
-                if (!encounter) throw new Error(`Active combat references unknown encounter "${activeCombat.encounterId}".`);
-                const completed = this.storyEngine.completeCombat(state, result, encounter.outcomes[result]);
+            const step = action(state.activeCombat);
+            const updatedState: GameState = { ...state, activeCombat: step.combat };
+            if (step.combat.result) {
+                const result: CombatResult = step.combat.result;
+                const encounter = this.combatEncounters[step.combat.encounterId];
+                if (!encounter) throw new Error(`Active combat references unknown encounter "${step.combat.encounterId}".`);
+                const completed = this.storyEngine.completeCombat(updatedState, result, encounter.outcomes[result]);
+                // Saved before playback, so a reload during the replay can't fight again.
                 this.saveRepository.save(completed);
-                this.renderScene(completed, this.storyEngine.getSceneForState(completed), []);
+                const showOutcome = (): void => {
+                    try {
+                        this.renderScene(completed, this.storyEngine.getSceneForState(completed), []);
+                    } catch (error) {
+                        this.reportError("Could not complete the combat action.", error, this.storyView);
+                    }
+                };
+                if (step.events.length === 0) {
+                    showOutcome();
+                    return;
+                }
+                // Replay the fight-ending step (the killing blow) first, then move on to the outcome scene.
+                this.renderCombat(updatedState, step.events, showOutcome);
+                this.currentState = completed;
                 return;
             }
 
-            const updatedState: GameState = { ...state, activeCombat };
             this.saveRepository.save(updatedState);
-            this.renderCombat(updatedState);
+            this.renderCombat(updatedState, step.events);
         } catch (error) {
             this.reportError("Could not complete the combat action.", error, this.storyView);
         }

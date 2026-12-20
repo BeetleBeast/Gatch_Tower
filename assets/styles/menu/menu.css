@@ -6,122 +6,166 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1rem;
-    background: var(--AlmostBlack3);
-    box-sizing: border-box;
+    padding: var(--space-4);
+    background: rgba(6, 7, 11, 0.7);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
 }
+
 .menu-panel {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--space-4);
     width: min(34rem, 100%);
     max-height: 100%;
-    padding: 1rem 1.25rem;
+    padding: var(--space-4) var(--space-5) var(--space-5);
     overflow-y: auto;
-    border: 1px solid var(--DefaultColor6);
-    border-radius: 0.4rem;
-    color: var(--DefaultColor0);
-    background: var(--side-Color);
-    box-sizing: border-box;
+    border: 1px solid var(--line-strong);
+    border-top: 2px solid var(--accent);
+    border-radius: var(--radius);
+    color: var(--ink);
+    background: var(--panel);
+    box-shadow: var(--shadow);
 }
+
 .menu-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--line);
 }
-.menu-close,
-.menu-button,
-.inventory-item {
-    border: 1px solid var(--DefaultColor6);
-    border-radius: 0.25rem;
-    color: inherit;
-    background: transparent;
-    cursor: pointer;
+
+.menu-header h2 {
+    color: var(--accent-strong);
 }
+
 .menu-close {
     width: 2rem;
     height: 2rem;
+    padding: 0;
+    border-color: var(--line);
+    background: transparent;
     font-size: 1.25rem;
+    line-height: 1;
 }
+
 .menu-button {
-    padding: 0.3rem 0.7rem;
+    padding: var(--space-1) var(--space-3);
 }
+
+/* Saves */
 .save-list {
     display: grid;
-    gap: 0.6rem;
+    gap: var(--space-2);
     list-style: none;
 }
+
 .save-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.4rem;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg-raised);
 }
+
 .save-label {
     flex: 1 1 100%;
     text-align: left;
 }
+
 .save-label--latest {
-    color: var(--Green2);
+    color: var(--health);
 }
+
 .save-label--main {
-    color: var(--Gold);
+    color: var(--accent-strong);
 }
+
 .save-label--named {
-    color: #c58cff;
+    color: var(--ink);
 }
+
 .save-name {
     flex: 1 1 8rem;
     min-width: 0;
-    padding: 0.3rem;
-    border: 1px solid var(--DefaultColor6);
-    border-radius: 0.25rem;
-    color: inherit;
-    background: var(--DefaultColor2);
-    -webkit-user-select: text;
-    user-select: text;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    background: var(--bg);
+    font: inherit;
 }
+
+.save-name:focus {
+    border-color: var(--accent);
+    outline: none;
+}
+
+/* Inventory: item colours are set inline by the item. */
 .inventory-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-    gap: 0.6rem;
+    gap: var(--space-2);
 }
+
 .inventory-item {
     min-height: 5rem;
-    padding: 0.4rem;
+    padding: var(--space-2);
+    border-color: var(--line);
+    background: var(--bg-raised);
 }
+
 .settings-list {
     display: grid;
     justify-items: start;
-    gap: 1rem;
+    gap: var(--space-4);
 }
+
+/* Tower map */
 .map-floors {
     display: grid;
     justify-content: center;
-    gap: 1rem;
+    gap: var(--space-3);
     list-style: none;
 }
+
 .map-floor {
-    padding: 0.35rem 1.5rem;
+    min-width: 12rem;
+    padding: var(--space-2) var(--space-5);
     border: 1px solid currentColor;
-    border-radius: 2rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-title);
     text-align: center;
 }
+
 .map-floor[data-status="completed"] {
-    color: var(--Green2);
+    color: var(--health);
 }
+
 .map-floor[data-status="available"] {
-    color: var(--Gold);
+    color: var(--accent-strong);
+    background: var(--accent-soft);
 }
+
 .map-floor[data-status="locked"] {
-    color: var(--LightGrey);
+    color: var(--ink-faint);
+    border-style: dashed;
 }
+
 .info-list {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.5rem 1rem;
+    gap: var(--space-2) var(--space-4);
     text-align: left;
+}
+
+.info-list dt {
+    color: var(--ink-dim);
 }
 
 /* ---- Additions to the story screen ---- */
@@ -129,8 +173,4 @@
 .qte-round--angled {
     width: fit-content;
     margin: 12rem auto;
-}
-.sidebar-influence-text {
-    grid-column: 1 / -1;
-    color: var(--DefaultColor9);
 }
