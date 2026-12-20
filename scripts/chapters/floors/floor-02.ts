@@ -11,7 +11,7 @@ export const floor02Scenes: Readonly<Record<SceneId, StoryScene>> = {
             "You hear a strange sound coming from the depths",
         ],
         hiddenText: [
-            { id: "light-sound", text: "You hear a distant unclear sound coming from the light\nmaybe a bird?" },
+            { id: "light-sound", color: "var(--GreyedOut)", text: "You hear a distant unclear sound coming from the light\nmaybe a bird?" },
         ],
         choices: [
             { id: "goToSound", label: "Go to the sound", duration: "0:30", destination: { type: "scene", sceneId: "2_1" } },

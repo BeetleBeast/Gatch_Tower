@@ -6,6 +6,8 @@ import type { StartScreenActions, StoryViewRenderOptions, Event, GameState, Scen
 import { GameController } from "../../scripts/game/controller";
 import { StoryEngine } from "../../scripts/story/engine";
 import { NewGameFactory } from "../../scripts/game/newGame";
+import { storyScenes } from "../../scripts/chapters/scenes";
+import { ALL_EVENTS } from "../../scripts/chapters/events";
 
 describe("GameController", () => {
     it("starts new games with no Mana and a locked Mana display", () => {
@@ -235,3 +237,25 @@ describe("GameController", () => {
 function createQteResult() {
     return { result: "perfect" as const, score: 2, perfectCount: 1, successCount: 0, failCount: 0 };
 }
+
+describe("random events", () => {
+    it("are rolled on entering a scene, not again for a choice that stays in it", () => {
+        let rolled = 0;
+        let latest: StoryViewRenderOptions | undefined;
+        const game = new GameController(
+            { show: () => {}, showMessage: () => {}, hide: () => {} },
+            { render: (_scene, options) => { latest = options; }, renderCombat: () => {}, showError: () => {} },
+            { load: () => null, save: () => {} },
+            new NewGameFactory("1_7"),
+            new StoryEngine(storyScenes, ALL_EVENTS),
+            { tryRandomEncounter: () => [ALL_EVENTS[rolled++ % 2]!] },
+        );
+        game.restart();
+
+        latest!.onChoice("observePool");
+        expect(latest!.events.map((event) => event.name)).toEqual(["Test"]);
+
+        latest!.onChoice("leave");
+        expect(latest!.events.map((event) => event.name)).toEqual(["Teleportation"]);
+    });
+});

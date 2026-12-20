@@ -183,7 +183,7 @@ export const floor01Scenes: Readonly<Record<SceneId, StoryScene>> = {
             "With careful hands, you consider the small, intricately carved wooden box half-buried in the moss. You have the option to:",
         ],
         hiddenText: [
-            { id: "green-gemstone", text: "You have found an uncommon green gemstone nestled within the intricately carved wooden box. Its hue is vibrant and captivating, catching the dim light with a mesmerizing sparkle. This discovery adds a unique and valuable treasure to your journey through the mossy passage." },
+            { id: "green-gemstone", color: "green", text: "You have found an uncommon green gemstone nestled within the intricately carved wooden box. Its hue is vibrant and captivating, catching the dim light with a mesmerizing sparkle. This discovery adds a unique and valuable treasure to your journey through the mossy passage." },
         ],
         choices: [
             { id: "leave", label: "Leave the box undisturbed and leave the alcove", destination: { type: "scene", sceneId: "1_6" } },

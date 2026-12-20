@@ -60,7 +60,8 @@ export interface StoryScene {
     variants?: SceneVariant[];
     contentNotice?: string;
     qte?: QteConfig;
-    hiddenText?: { id: string; text: string }[];
+    /** `color` is what the text flashes in when shown. */
+    hiddenText?: { id: string; text: string; color?: string }[];
     deathSceneId?: SceneId;
     gameOver?: boolean;
     sidebarTitle?: string;

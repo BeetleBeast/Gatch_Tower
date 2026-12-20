@@ -182,3 +182,22 @@ describe("StoryTextRenderer", () => {
         );
     });
 });
+
+describe("temporary colour on a whole line", () => {
+    it("goes away after its duration", async () => {
+        vi.useFakeTimers();
+        const target = document.createElement("div");
+        const renderer = new StoryTextRenderer(createAnimator());
+
+        await renderer.render(createRequest(target, {
+            text: "A dev appears.",
+            options: { printImmediately: true, Coloring: { OnlySnippet: false, Color: "yellow", duration: 1 } },
+        }));
+        const line = target.firstElementChild as HTMLElement;
+        expect(line.style.color).toBe("yellow");
+
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(line.style.color).toBe("");
+        vi.useRealTimers();
+    });
+});

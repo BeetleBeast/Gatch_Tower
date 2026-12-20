@@ -551,3 +551,26 @@ describe("StoryEngine", () => {
         );
     });
 });
+
+describe("going back", () => {
+    const walk = (state: GameState, ...choiceIds: string[]) => {
+        const engine = new StoryEngine(storyScenes);
+        return choiceIds.reduce((current, choiceId) => engine.choose(current, choiceId), state);
+    };
+
+    it("leads to the room before, not the one just walked back from", () => {
+        const returned = walk(createState("1_0"), "mossyPassage", "followMoss", "leave");
+        expect(returned.currentSceneId).toBe("1_1");
+
+        expect(walk(returned, "previous").currentSceneId).toBe("1_0");
+    });
+
+    it("also does so for a save whose history already goes round in a circle", () => {
+        const saved = { ...createState("1_1"), sceneHistory: ["1_0", "1_1", "1_6"] as SceneId[] };
+
+        const previous = walk(saved, "previous");
+
+        expect(previous.currentSceneId).toBe("1_0");
+        expect(previous.sceneHistory).toEqual([]);
+    });
+});

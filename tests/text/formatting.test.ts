@@ -23,3 +23,16 @@ describe("splitTextLines", () => {
         ]);
     });
 });
+
+describe("long lines", () => {
+    const long = "a b c d e f g h i j k l m n o p q r s t u,";
+
+    it("breaks after a comma or full stop once a line has twenty spaces", () => {
+        expect(splitTextLines(`${long} then more. And more.`, true)).toEqual([`${long}\nthen more. And more.`]);
+    });
+
+    it("does not break short sentences or add a break at the very end", () => {
+        expect(splitTextLines("Short, and. Sweet.", true)).toEqual(["Short, and. Sweet."]);
+        expect(splitTextLines(long, true)).toEqual([long]);
+    });
+});

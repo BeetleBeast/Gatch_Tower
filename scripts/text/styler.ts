@@ -20,6 +20,8 @@ export class TextStyler {
     private applyWholeTextColor(target: HTMLElement, coloring: Extract<TextColoringOptions, { OnlySnippet: false }>): void {
         target.style.color = coloring.Color ?? target.style.color;
         target.style.backgroundColor = coloring.Background ?? "";
+        // Marked so `restore` can take the colour off again.
+        if (coloring.Color || coloring.Background) target.dataset.textStyle = "true";
     }
 
     private applySnippetColors(target: HTMLElement, coloring: Extract<TextColoringOptions, { OnlySnippet: true }>): void {

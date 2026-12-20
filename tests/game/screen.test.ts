@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BarQteView } from "../../scripts/qte/build";
-import type { StoryTextRenderer } from "../../scripts/text/renderer";
+import { StoryTextRenderer } from "../../scripts/text/renderer";
 import type { StoryScene, StoryViewRenderOptions } from "../../scripts/shared/types";
 import { StoryView } from "../../scripts/story/build";
 import { SidebarView } from "../../scripts/game/build/sidebar";
 import { StartScreen } from "../../scripts/game/build/startScreen";
+import { storyScenes } from "../../scripts/chapters/scenes";
 
 const result = { result: "perfect" as const, score: 2, perfectCount: 1, successCount: 0, failCount: 0 };
 
@@ -179,5 +180,74 @@ describe("start screen", () => {
 
         expect(actions.onLoad).toHaveBeenCalledOnce();
         expect(actions.onSettings).toHaveBeenCalledOnce();
+    });
+});
+
+describe("character description", () => {
+    const creation = Object.values(storyScenes).flatMap((entry) => entry.choices)
+        .filter((choice) => choice.effects?.some((effect) => effect.type === "setCharacterChoice"));
+
+    function describeCharacter(characterChoices: Record<string, string>): HTMLElement {
+        const root = document.createElement("aside");
+        new SidebarView(root, Object.values(storyScenes))
+            .render({ scene, statuses: {}, manaUnlocked: false, characterChoices, effects: {}, discoveries: [], isDead: false });
+        return root.querySelector<HTMLElement>(".sidebar-character-description")!;
+    }
+
+    const full = { eyes: "blue", hair: "lightblue", skin: "beige", stature: "green", attire: "darkgrey", gender: "pink" };
+
+    it("reads as one sentence, without capitals in the middle of it", () => {
+        const text = describeCharacter(full).textContent;
+
+        expect(text).toContain("Your piercing blue eyes, your cascading waves stylish hair, your porcelain fair complexion");
+        expect(text).toContain("While your gender is Feminine");
+    });
+
+    it("drops the unexplored ending once the gender is chosen", () => {
+        expect(describeCharacter(full).textContent).not.toContain("unexplored");
+        const { gender: _gender, ...withoutGender } = full;
+        expect(describeCharacter(withoutGender).textContent).toContain("leaving the rest of you unexplored.");
+    });
+
+    it("has a colour for every trait that can be picked", () => {
+        for (const choice of creation) {
+            const effect = choice.effects!.find((entry) => entry.type === "setCharacterChoice")!;
+            const description = describeCharacter((effect as { record: Record<string, string> }).record);
+
+            expect(description.querySelector<HTMLElement>(".sidebar-character-trait")!.style.color, choice.label).not.toBe("");
+        }
+    });
+});
+
+describe("story text colours", () => {
+    async function show(shown: StoryScene, overrides: Partial<StoryViewRenderOptions>) {
+        const root = document.createElement("main");
+        const renderer = new StoryTextRenderer({ animate: async (target, text) => { target.textContent = text; }, skip: () => {} });
+        new StoryView(root, renderer, { play: async () => result }).render(shown, options(overrides));
+        await vi.advanceTimersByTimeAsync(0);
+        return root;
+    }
+
+    afterEach(() => vi.useRealTimers());
+
+    it("is red on the death screen", async () => {
+        vi.useFakeTimers();
+        const root = await show(storyScenes["death_0"]!, { isDead: true });
+
+        expect(root.querySelector<HTMLElement>(".TextBlock")!.style.color).toBe("rgb(255, 123, 112)");
+    });
+
+    it.each([
+        ["2_0", "light-sound", "var(--GreyedOut)"],
+        ["1_6", "hidden-alcove", "blue"],
+        ["1_12", "green-gemstone", "green"],
+    ] as const)("shows what was discovered in %s in its own colour for a second", async (sceneId, discovery, color) => {
+        vi.useFakeTimers();
+        const root = await show(storyScenes[sceneId]!, { discoveries: [discovery] });
+        const line = root.querySelector<HTMLElement>(".story-discovery .story-text-line")!;
+        expect(line.style.color).toBe(color);
+
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(line.style.color).toBe("");
     });
 });

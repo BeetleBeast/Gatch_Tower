@@ -31,8 +31,8 @@ describe("the open cavern", () => {
 
         expect(observed.enemyGroup).toMatchObject({ name: "Goblin", count: 2, speedMs: 2000, dropRate: 0.3 });
         expect(scene(engine, observed).text).toEqual([
-            "You observe your suroundings and find 2 Goblins.",
-            "They dont notice your precence.",
+            "You observe your surroundings and find 2 Goblins.",
+            "They don't notice your presence.",
         ]);
     });
 
@@ -40,7 +40,7 @@ describe("the open cavern", () => {
         const engine = engineRolling(0.95, 0, 0, 0);
         const observed = engine.choose(startingAt("2_2"), "waitObserve");
 
-        expect((scene(engine, observed).text as string[])[0]).toBe("You observe your suroundings and find 1 young Orc.");
+        expect((scene(engine, observed).text as string[])[0]).toBe("You observe your surroundings and find 1 young Orc.");
     });
 
     it("turns the observed group into one quick-time round per enemy", () => {
@@ -187,7 +187,7 @@ describe("the flower's effects", () => {
 
         expect(shown.title).toBe("Finding an exit?");
         expect(shown.choices.map((choice) => choice.label)).toContain("Leave the area disturbed");
-        expect(shown.choices.map((choice) => choice.label)).toContain("gain strenght by listening to the soothing melody of the flower.");
+        expect(shown.choices.map((choice) => choice.label)).toContain("gain strength by listening to the soothing melody of the flower.");
     });
 
     it("wears off after the next choice", () => {

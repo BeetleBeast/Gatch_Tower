@@ -121,14 +121,16 @@ export class GameController {
         }
     }
 
-    private choose(state: GameState, choiceId: string): void {
+    private choose(state: GameState, choiceId: string, currentEvents: readonly Event[]): void {
         try {
             const choice = this.storyEngine.getSceneForState(state).choices.find((candidate) => candidate.id === choiceId);
             if (!choice) throw new Error(`Choice "${choiceId}" is not available in scene "${state.currentSceneId}".`);
             const nextState = this.storyEngine.choose(state, choiceId);
             const nextCombatState = this.beginCombatIfRequested(nextState, choice.destination);
             this.saveRepository.save(nextCombatState);
-            this.renderScene(nextCombatState, this.storyEngine.getSceneForState(nextCombatState));
+            // Events are rolled on entering a scene, so a choice that stays here keeps them.
+            const stayed = nextCombatState.currentSceneId === state.currentSceneId;
+            this.renderScene(nextCombatState, this.storyEngine.getSceneForState(nextCombatState), stayed ? currentEvents : undefined);
         } catch (error) {
             this.reportError("Could not save or advance this choice.", error, this.storyView);
         }
@@ -175,7 +177,7 @@ export class GameController {
                 mapUnlocked: state.mapUnlocked,
                 ...(state.notice !== undefined ? { notice: state.notice } : {}),
                 ...(scene.qte && state.qteResults[scene.id] ? { qteResult: state.qteResults[scene.id]! } : {}),
-                onChoice: (choiceId) => this.choose(sceneState, choiceId),
+                onChoice: (choiceId) => this.choose(sceneState, choiceId, events),
                 onEventChoice: (event, choice) => this.chooseEvent(sceneState, event, choice.id, events),
                 onRestart: () => this.beginNewGame(),
                 onRespawn: () => this.advance(sceneState, () => this.storyEngine.respawn(sceneState), "Could not respawn."),

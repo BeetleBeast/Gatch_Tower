@@ -125,9 +125,6 @@
 }
 
 /* ---- Additions to the story screen ---- */
-.story-dead .TextBlock {
-    color: #ff7b70;
-}
 /* A turned bar needs room above and below it. */
 .qte-round--angled {
     width: fit-content;

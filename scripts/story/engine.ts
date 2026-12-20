@@ -142,7 +142,7 @@ export class StoryEngine {
 
             return {
                 sceneId: target,
-                sceneHistory: [...state.sceneHistory, currentScene.id],
+                sceneHistory: pathBefore([...state.sceneHistory, currentScene.id], target),
             };
         }
 
@@ -151,7 +151,7 @@ export class StoryEngine {
         }
 
         if (destination.type === "back") {
-            const sceneHistory = [...state.sceneHistory];
+            const sceneHistory = pathBefore(state.sceneHistory, currentScene.id);
             const sceneId = sceneHistory.pop();
 
             if (!sceneId) throw new Error(`There is no previous scene before "${currentScene.id}".`);
@@ -398,8 +398,14 @@ function conditionMatches(condition: StoryCondition, state: GameState): boolean 
 }
 
 function choiceIsAvailable(choice: StoryChoice, state: GameState): boolean {
-    return (choice.destination.type !== "back" || state.sceneHistory.length > 0)
+    return (choice.destination.type !== "back" || pathBefore(state.sceneHistory, state.currentSceneId).length > 0)
         && (!choice.condition || conditionMatches(choice.condition, state));
+}
+
+/** The way to a scene. Walking back into one rewinds to it, so "Previously" never goes round in circles. */
+function pathBefore(history: readonly SceneId[], sceneId: SceneId): SceneId[] {
+    const visited = history.indexOf(sceneId);
+    return visited < 0 ? [...history] : history.slice(0, visited);
 }
 
 function hasDebuff(state: GameState, target: string): boolean {

@@ -137,7 +137,9 @@ export class SidebarView {
             const highlighted = document.createElement("span");
             highlighted.className = "sidebar-character-trait";
             highlighted.dataset.attribute = key;
-            highlighted.textContent = this.characterChoiceLabels.get(`${key}:${value}`) ?? this.createLabel(value);
+            const label = this.characterChoiceLabels.get(`${key}:${value}`) ?? this.createLabel(value);
+            // Button labels start with a capital; in the middle of the sentence only the gender keeps it.
+            highlighted.textContent = key === "gender" ? label : label.charAt(0).toLowerCase() + label.slice(1);
             const color = this.characterChoiceColors.get(`${key}:${value}`);
             if (color) highlighted.style.color = color;
             paragraph.append(highlighted);
@@ -235,7 +237,7 @@ export class SidebarView {
         } else if (traits.length === 4 && traits[0] === "eyes") {
             description = `Your {eyes} eyes, ${selectedPhrases[1]}, ${selectedPhrases[2]}, and ${selectedPhrases[3]} combine to present a captivating essence, yet the remainder of you remains shrouded in mystery.`;
         } else if (traits.length === 5 && traits[0] === "eyes") {
-            description = `Your {eyes} eyes, ${selectedPhrases[1]}, ${selectedPhrases[2]}, ${selectedPhrases[3]}, and ${selectedPhrases[4]} collectively emanate a captivating essence, leaving the rest of you unexplored.`;
+            description = `Your {eyes} eyes, ${selectedPhrases[1]}, ${selectedPhrases[2]}, ${selectedPhrases[3]}, and ${selectedPhrases[4]} collectively emanate a captivating essence${characterChoices.gender ? "." : ", leaving the rest of you unexplored."}`;
         } else {
             const introduction = selectedPhrases.map((phrase) => phrase?.replace(/^your /u, "")).join(", ");
             description = introduction

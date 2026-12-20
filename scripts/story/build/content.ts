@@ -1,3 +1,4 @@
+import { DEATH_TEXT_COLOR, DEFAULT_DISCOVERY_COLOR } from "../../shared/constants";
 import type { StoryTextRenderer } from "../../text/renderer";
 import type { StoryContent, StoryScene, StoryViewRenderOptions, TextRenderRequest } from "../../shared/types";
 import { createStoryChoiceList } from "./choices";
@@ -40,7 +41,9 @@ export class StoryContentView {
                 target: sceneText,
                 text: scene.text,
                 position: scene.position ?? "Left",
-                ...(scene.textOptions ? { options: scene.textOptions } : {}),
+                ...(options.isDead
+                    ? { options: { ...scene.textOptions, defaultColor: DEATH_TEXT_COLOR } }
+                    : scene.textOptions ? { options: scene.textOptions } : {}),
             });
 
             for (const hiddenText of scene.hiddenText ?? []) {
@@ -52,6 +55,9 @@ export class StoryContentView {
                     target: discoveredText,
                     text: hiddenText.text,
                     position: scene.position ?? "Left",
+                    options: {
+                        Coloring: { OnlySnippet: false, Color: hiddenText.color ?? DEFAULT_DISCOVERY_COLOR, duration: 1 },
+                    },
                 });
             }
 

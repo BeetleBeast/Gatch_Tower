@@ -33,7 +33,7 @@ describe("QteSequence", () => {
 
         expect(countdown).toEqual([2, 1]);
         expect(rounds).toEqual([0, 1, 2]);
-        expect(clock.wait).toHaveBeenCalledTimes(2);
+        expect(clock.wait).toHaveBeenCalledTimes(4);
         expect(result).toEqual({
             result: "partial",
             score: 3,
@@ -74,5 +74,24 @@ describe("QteSequence", () => {
             controller.signal,
         )).rejects.toMatchObject({ name: "AbortError" });
         expect(runRound).not.toHaveBeenCalled();
+    });
+});
+
+describe("between rounds", () => {
+    it("pauses for a second so each result can be read", async () => {
+        const events: string[] = [];
+        const sequence = new QteSequence({
+            now: () => 0,
+            wait: async (milliseconds: number) => { events.push(`wait ${milliseconds}`); },
+        });
+
+        await sequence.run(
+            { ...config, countdownSeconds: 0 },
+            async () => { events.push("round"); return "perfect"; },
+            vi.fn(),
+            new AbortController().signal,
+        );
+
+        expect(events).toEqual(["round", "wait 1000", "round", "wait 1000", "round"]);
     });
 });

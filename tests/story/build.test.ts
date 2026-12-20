@@ -191,7 +191,7 @@ describe("StoryView", () => {
             .toBe("Crossroads");
         const characterDescription = sidebarRoot.querySelector(".sidebar-character-description");
         expect(characterDescription?.textContent)
-            .toBe("Your Intense grey eyes reveal a captivating depth, while the rest of your features remain undisclosed, shrouded in mystery.");
+            .toBe("Your intense grey eyes reveal a captivating depth, while the rest of your features remain undisclosed, shrouded in mystery.");
         expect(characterDescription?.querySelector("[data-attribute='eyes']")?.getAttribute("style")).toContain("color");
     });
 
@@ -275,7 +275,7 @@ describe("StoryView", () => {
         });
 
         expect(sidebarRoot.querySelector(".sidebar-character-description")?.textContent)
-            .toBe("Your Intense grey eyes, your cascading waves stylish hair, your Rosy-pink complexion, your Petite and delicate stature, and your Weathered and worn, marked by dirt and grime, reflecting a seasoned traveler attire collectively emanate a captivating essence, leaving the rest of you unexplored. While your gender is Feminine, your race remains a mystery, awaiting discovery.");
+            .toBe("Your intense grey eyes, your cascading waves stylish hair, your rosy-pink complexion, your petite and delicate stature, and your weathered and worn, marked by dirt and grime, reflecting a seasoned traveler attire collectively emanate a captivating essence. While your gender is Feminine, your race remains a mystery, awaiting discovery.");
         expect(sidebarRoot.querySelector("[data-attribute='hair']")?.getAttribute("style")).toContain("color");
         expect(sidebarRoot.querySelector(".sidebar-title")?.textContent).toBe("Gacha Tower");
     });

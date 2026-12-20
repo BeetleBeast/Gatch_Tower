@@ -20,6 +20,8 @@ export class QteSequence {
 
         const results: QteHitResult[] = [];
         for (let roundIndex = 0; roundIndex < config.amount; roundIndex += 1) {
+            // A breather between rounds, so the result of the last one can be read.
+            if (roundIndex > 0) await this.clock.wait(1000, signal);
             throwIfAborted(signal);
             results.push(await runRound(roundIndex, signal));
         }
