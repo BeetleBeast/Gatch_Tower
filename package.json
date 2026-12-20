@@ -2,9 +2,11 @@
   "name": "gotcha_tower",
   "version": "1.0.0",
   "description": "---",
-  "main": "ActionEffectHandlers.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite --host 127.0.0.1 --open /pages/GachaTower.html",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run"
   },
   "repository": {
     "type": "git",
@@ -18,6 +20,9 @@
   },
   "homepage": "https://github.com/BeetleBeast/Gatch_Tower#readme",
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "jsdom": "^26.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.5",
+    "vitest": "^5.0.5"
   }
 }
