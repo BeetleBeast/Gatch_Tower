@@ -2,7 +2,6 @@
   "name": "gotcha_tower",
   "version": "1.0.0",
   "description": "---",
-  "main": "ActionEffectHandlers.js",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --open /pages/GachaTower.html",
     "build": "tsc -p tsconfig.json --noEmit && vite build",

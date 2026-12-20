@@ -11,7 +11,7 @@ import { TextStyler } from "./styler";
  * accepts an element rather than a selector, receives text and position as
  * explicit data, and delegates animation to an injected animator.
  *
- * Supported behavior carried forward from `TextHandler.js`:
+ * Supported behavior carried forward from `TextHandler.js` (branch `legacy-js`):
  * - Typewriter, fade, and scramble effects
  * - Skip the active animation and reveal the remaining lines immediately
  * - Highlight selected snippets or color the full text

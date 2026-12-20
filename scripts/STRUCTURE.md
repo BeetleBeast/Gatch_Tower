@@ -1,6 +1,6 @@
 # Where everything is
 
-The TypeScript game, sorted by part of the game. The JavaScript files in the project root are the old version, kept to port from.
+The TypeScript game, sorted by part of the game. The old JavaScript version is kept on the `legacy-js` branch.
 
 ## I want to...
 
